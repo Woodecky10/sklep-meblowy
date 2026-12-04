@@ -224,36 +224,35 @@ export async function getAdminOrders({
   };
 }
 
-// Statusy, w których zamówienie czeka na PIERWSZE spojrzenie admina.
+// Statusy zamówienia „w toku” — od przyjęcia do wysłania włącznie.
 // `processing` — tu wpada KAŻDE nowe zamówienie ze sklepu: pobranie dostaje
 //   ten status przy utworzeniu, opłacone online — z notyfikacji P24
 //   (STATUS_AFTER_PAYMENT, od 2026-11-23).
 // `paid` — zamówienia zewnętrzne wpisane ręcznie oraz opłacone online sprzed
 //   tej zmiany.
+// `shipped` — wysłane, ale jeszcze nie dostarczone: nadal do dopilnowania.
 // Świadomie NIE ma `pending` — to porzucone checkouty, które nigdy nie doszły
-// do zapłaty; admin nie ma się nimi zajmować.
-const AWAITING_LOOK_STATUSES: OrderStatus[] = ["paid", "processing"];
+// do zapłaty; admin nie ma się nimi zajmować. `delivered` i `cancelled` to
+// stany końcowe.
+const OPEN_ORDER_STATUSES: OrderStatus[] = ["paid", "processing", "shipped"];
 
-// Liczba zamówień czekających na uwagę admina (badge w nawigacji + Pulpit).
+// Liczba zamówień w toku (badge w nawigacji + Pulpit).
 //
-// „Nietknięte" rozpoznajemy po `status_updated_at IS NULL`. Ta kolumna jest
-// zapisywana WYŁĄCZNIE przez updateOrderStatus (akcja admina) — ani createOrder,
-// ani markOrderPaid (webhook) jej nie ustawiają. Więc NULL ⟺ admin ani razu nie
-// ruszył statusu tego zamówienia, a pierwsza zmiana statusu sama gasi licznik.
-// Gdyby ktoś kiedyś zaczął ustawiać status_updated_at przy tworzeniu zamówienia
-// albo w webhooku, licznik zacznie pokazywać 0 — wtedy trzeba tu wprowadzić
-// osobny znacznik (np. admin_seen_at).
-export async function getNewOrdersCount(): Promise<number> {
+// Decyzja właścicielki 2026-12-04: licznik pokazuje WSZYSTKIE zamówienia
+// będące jeszcze w realizacji, niezależnie od sposobu płatności i od tego,
+// czy status był już ręcznie zmieniany. Gaśnie dopiero przy „Dostarczone”
+// albo „Anulowane”. Wcześniej liczył tylko zamówienia z pustym
+// `status_updated_at` („nietknięte”), przez co nie zgadzał się z listą.
+export async function getOpenOrdersCount(): Promise<number> {
   const supabase = await createAdminClient();
   const { count, error } = await supabase
     .from("orders")
     .select("id", { count: "exact", head: true })
-    .in("status", AWAITING_LOOK_STATUSES)
-    .is("status_updated_at", null);
+    .in("status", OPEN_ORDER_STATUSES);
   if (error) {
     // Badge nie może wywalić całego panelu — layout admina renderuje się na
     // każdej podstronie. Spójne z getPendingTranslationCount.
-    console.error("[admin] odczyt licznika nowych zamowien nieudany:", error.message);
+    console.error("[admin] odczyt licznika zamowien w toku nieudany:", error.message);
     return 0;
   }
   return count ?? 0;

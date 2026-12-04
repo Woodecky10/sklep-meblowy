@@ -187,10 +187,9 @@ export type CreateExternalOrderResult =
 // - „Opłacone w źródle" (online) → `paid`, bo pieniądze wziął marketplace;
 // - „Płatność przy odbiorze" (cod) → `processing`, bo pobranie NIE MA etapu
 //   płatności i nigdy nie udaje opłaconego.
-// W obu wypadkach `status_updated_at = null`, więc zamówienie wpada do licznika
-// „nowe zamówienia" (getNewOrdersCount liczy `paid` ORAZ `processing`
-// z pustym `status_updated_at`) i gaśnie przy pierwszej zmianie statusu —
-// identycznie jak zakup ze sklepu, odpowiednio online i za pobraniem.
+// W obu wypadkach zamówienie wpada do licznika zamówień w toku
+// (getOpenOrdersCount liczy `paid`, `processing` i `shipped`) i znika z niego
+// przy „Dostarczone" albo „Anulowane" — identycznie jak zakup ze sklepu.
 //
 // MAIL „Dziękujemy za zamówienie" NIE WYCHODZI STĄD i nie wychodzi już z żadnej
 // zmiany statusu (decyzja właściciela 2026-09-09 po zgłoszeniu pracownicy).

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPendingTranslationCount } from "@/app/_lib/translations";
-import { getNewOrdersCount } from "@/app/_lib/orders";
+import { getOpenOrdersCount } from "@/app/_lib/orders";
 import { pluralForm } from "@/app/_lib/plural";
 
 const CARDS = [
@@ -21,7 +21,7 @@ const CARDS = [
 export default async function AdminDashboardPage() {
   const [pendingTranslations, newOrders] = await Promise.all([
     getPendingTranslationCount(),
-    getNewOrdersCount(),
+    getOpenOrdersCount(),
   ]);
   return (
     <div className="flex flex-col gap-8">
@@ -34,12 +34,12 @@ export default async function AdminDashboardPage() {
         </h1>
       </div>
 
-      {/* Nowe zamówienia nad tłumaczeniami — pilniejsze. Licznik gaśnie sam,
-          gdy admin pierwszy raz zmieni status zamówienia. */}
+      {/* Zamówienia w toku nad tłumaczeniami — pilniejsze. Zamówienie znika
+          z licznika, gdy dostanie status „Dostarczone” albo „Anulowane”. */}
       {newOrders > 0 && (
         <div className="bg-[var(--card-bg)] border border-[var(--color-gold)] rounded-2xl p-5">
           <p className="text-sm text-[var(--fg)]">
-            Czeka na obsługę:{" "}
+            W realizacji:{" "}
             <strong className="text-[var(--color-gold-text)]">
               {newOrders}{" "}
               {pluralForm(newOrders, {

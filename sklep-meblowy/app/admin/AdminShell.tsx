@@ -37,7 +37,7 @@ function navBadge(
     return { count: counts.newIssues, label: "nowe zgłoszenia" };
   }
   if (href === "/admin/zamowienia" && counts.newOrders > 0) {
-    return { count: counts.newOrders, label: "nowe zamówienia" };
+    return { count: counts.newOrders, label: "zamówienia w realizacji" };
   }
   // Licznik próbek to „ile czeka na moją reakcję": zamówienia gotowe do
   // spakowania ORAZ anulowane, za które klient zapłacił (pieniądze do ręcznego

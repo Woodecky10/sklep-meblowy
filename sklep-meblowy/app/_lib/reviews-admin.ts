@@ -166,7 +166,7 @@ export async function getReviewForMail(reviewId: string): Promise<ReviewForMail 
 
 // Plakietka „do przejrzenia": opinia JEST już publiczna, więc to nie jest
 // kolejka blokująca klienta — to lista rzeczy, na które nikt jeszcze nie
-// spojrzał. Ten sam wzorzec, co getNewOrdersCount (orders.status_updated_at).
+// spojrzał. Wzorzec „pusty znacznik = nikt nie spojrzał”.
 // Filtr MUSI zostać zsynchronizowany z gałęzią „nowe" w getReviewsForBucket
 // (i z reviewBucket() w reviews-moderation.ts) — to jeden warunek zapisany
 // w trzech miejscach, nie dwie niezależne definicje „nieprzejrzanej" opinii.
@@ -182,7 +182,7 @@ export async function getUnreviewedReviewsCount(): Promise<number> {
     .neq("status", "rejected");
   if (error) {
     // Plakietka nie może wywalić panelu — layout renderuje się na każdej
-    // podstronie. Spójne z getNewOrdersCount.
+    // podstronie. Spójne z getOpenOrdersCount.
     console.error("[admin] odczyt licznika opinii nieudany:", error.message);
     return 0;
   }
