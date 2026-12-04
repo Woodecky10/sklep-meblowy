@@ -18,6 +18,7 @@ export const de: DeepPartial<PlShape> = {
     adminPanel: "Admin-Panel",
     myAccount: "Mein Konto",
     orders: "Bestellungen",
+    orderUpdates: "neue Statusänderungen bei Bestellungen",
     logout: "Abmelden",
     login: "Anmelden",
     register: "Registrieren",

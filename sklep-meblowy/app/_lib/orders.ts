@@ -2,6 +2,7 @@ import { createAdminClient } from "./supabase/server";
 import { toOrderItemRows } from "./order-items";
 import { customerNoteInsert } from "./customer-note";
 import { STATUS_AFTER_PAYMENT } from "./order-status";
+import { countUnseenStatusChanges, type StatusNoticeFields } from "./order-status-notice";
 import type { Address, Order, OrderItem, OrderStatus, PaymentMethod } from "./types";
 
 type CreateOrderInput = {
@@ -256,6 +257,33 @@ export async function getOpenOrdersCount(): Promise<number> {
     return 0;
   }
   return count ?? 0;
+}
+
+// Ile zamówień klienta ma zmianę statusu, której jeszcze nie widział — znacznik
+// przy koncie w nagłówku sklepu. Wołane na KAŻDEJ stronie dla zalogowanego,
+// więc nigdy nie rzuca: błąd (także brak kolumny przed migracją 88) to 0.
+// Porównania dwóch kolumn nie da się zapisać filtrem PostgREST, stąd
+// liczenie w kodzie; wierszy jest tyle, ile zamówień jednego klienta.
+export async function getUnseenStatusChangesCount(userId: string): Promise<number> {
+  try {
+    const supabase = await createAdminClient();
+    const { data, error } = await supabase
+      .from("orders")
+      .select("status_updated_at, status_seen_at")
+      .eq("user_id", userId)
+      .not("status_updated_at", "is", null);
+    if (error) {
+      // 42703 = kolumny jeszcze nie ma (okno przed ręczną migracją) — bez hałasu.
+      if (error.code !== "42703") {
+        console.error("[konto] odczyt powiadomien o statusie nieudany:", error.message);
+      }
+      return 0;
+    }
+    return countUnseenStatusChanges((data ?? []) as unknown as StatusNoticeFields[]);
+  } catch (err) {
+    console.error("[konto] odczyt powiadomien o statusie nieudany:", err);
+    return 0;
+  }
 }
 
 // Mapa profili (email + nazwisko) po id usera — do wyświetlenia klienta na liście.

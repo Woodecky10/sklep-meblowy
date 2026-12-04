@@ -204,8 +204,8 @@ export async function notifyStatusChange(
         to,
         subject:
           locale === "de"
-            ? `Bestellung #${order.order_number} ist unterwegs`
-            : `Zamówienie #${order.order_number} jest w drodze`,
+            ? `Bestellung #${order.order_number} an die Spedition übergeben`
+            : `Zamówienie #${order.order_number} przekazane firmie transportowej`,
         html,
       });
       return;

@@ -12,6 +12,7 @@ import { isAdmin } from "@/app/_lib/admin";
 import { getCategories } from "@/app/_lib/categories";
 import { menuProjection } from "@/app/_lib/category-tree";
 import { getWishlistCount } from "@/app/_lib/wishlist";
+import { getUnseenStatusChangesCount } from "@/app/_lib/orders";
 import { COMPANY } from "@/app/_lib/company";
 import { getLocale } from "@/app/_lib/i18n-server";
 import { getDictionary } from "@/app/_lib/dictionaries";
@@ -38,6 +39,10 @@ export default async function Navbar() {
   ]);
 
   const navbarItems = prepareMenuItems(menuRows, "navbar", locale);
+
+  // Powiadomienia o zmianie statusu zamówienia — tylko dla zalogowanych, więc
+  // gość nie płaci za to zapytaniem. Funkcja nie rzuca (błąd = 0).
+  const orderUpdates = user ? await getUnseenStatusChangesCount(user.id) : 0;
 
   // Drzewo do trzech poziomów: pozycje paska → nagłówki → linki. Ręczne
   // grupowanie po group_slug odeszło razem z tabelą grup (migracja 68).
@@ -113,7 +118,7 @@ export default async function Navbar() {
             </Suspense>
           </div>
           <ThemeToggle />
-          <UserMenu />
+          <UserMenu orderUpdates={orderUpdates} />
           <WishlistIcon count={wishlistCount} />
           <CartIcon />
           <MobileMenu
@@ -121,12 +126,14 @@ export default async function Navbar() {
             isAdmin={isAdmin(user)}
             nodes={menuNodes}
             pageLinks={navbarItems}
+            orderUpdates={orderUpdates}
             labels={{
               menu: t.nav.menu,
               allInSection: t.nav.allInSection,
               adminPanel: t.nav.adminPanel,
               myAccount: t.nav.myAccount,
               orders: t.nav.orders,
+              orderUpdates: t.nav.orderUpdates,
               logout: t.nav.logout,
               login: t.nav.login,
               register: t.nav.register,

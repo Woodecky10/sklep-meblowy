@@ -248,7 +248,7 @@ describe("notifyStatusChange — zamówienie zewnętrzne", () => {
     await notifyStatusChange(EXTERNAL_ORDER.id, "shipped", "processing");
 
     expect(sendMailMock).toHaveBeenCalledTimes(1);
-    expect(sendMailMock.mock.calls[0][0].subject).toContain("jest w drodze");
+    expect(sendMailMock.mock.calls[0][0].subject).toContain("przekazane firmie transportowej");
   });
 
   it("delivered → nie czyta nawet zamówienia (tani filtr)", async () => {

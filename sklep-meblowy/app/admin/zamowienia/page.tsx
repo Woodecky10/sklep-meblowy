@@ -18,7 +18,7 @@ const FILTERS: { value: FilterValue; label: string }[] = [
   { value: "external", label: "Zewnętrzne" },
   { value: "paid", label: "Opłacone" },
   { value: "processing", label: "W realizacji" },
-  { value: "shipped", label: "Wysłane" },
+  { value: "shipped", label: "Przekazane przewoźnikowi" },
   { value: "delivered", label: "Dostarczone" },
   { value: "cancelled", label: "Anulowane" },
   { value: "pending", label: "Oczekujące" },

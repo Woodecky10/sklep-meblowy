@@ -5,7 +5,9 @@ import { getLocale } from "@/app/_lib/i18n-server";
 import { getDictionary } from "@/app/_lib/dictionaries";
 import UserMenuDropdown from "./UserMenuDropdown";
 
-export default async function UserMenu() {
+// `orderUpdates` — liczba zamówień ze zmianą statusu, której klient jeszcze nie
+// widział (liczy Navbar, żeby ta sama wartość trafiła też do menu mobilnego).
+export default async function UserMenu({ orderUpdates = 0 }: { orderUpdates?: number }) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -51,7 +53,12 @@ export default async function UserMenu() {
           <span className="hidden md:inline">Panel</span>
         </LocalizedLink>
       )}
-      <UserMenuDropdown label={label} initial={initial} isAdminUser={userIsAdmin} />
+      <UserMenuDropdown
+        label={label}
+        initial={initial}
+        isAdminUser={userIsAdmin}
+        orderUpdates={orderUpdates}
+      />
     </>
   );
 }

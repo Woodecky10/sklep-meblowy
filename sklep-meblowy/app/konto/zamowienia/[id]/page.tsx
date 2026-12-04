@@ -15,6 +15,8 @@ import { orderItemLabel } from "@/app/_lib/order-issues";
 import { orderItemDisplayName } from "@/app/_lib/order-items";
 import { productsToReview } from "@/app/_lib/order-reviews";
 import StarRating from "@/app/_components/ui/StarRating";
+import StatusChangeNotice from "../StatusChangeNotice";
+import { hasUnseenStatusChange } from "@/app/_lib/order-status-notice";
 
 // Ten sam skrót numeru, który stoi na stronie (#XXXXXXXX) — liczony z adresu,
 // bez zapytania do bazy; nie ujawnia nic ponad to, co już jest w URL-u.
@@ -38,7 +40,7 @@ const statusLabels: Record<
   pending: { label: "Oczekuje na płatność", labelDe: "Ausstehende Zahlung", className: "text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300" },
   paid: { label: "Opłacone", labelDe: "Bezahlt", className: "text-green-700 bg-green-100 dark:bg-green-950 dark:text-green-300" },
   processing: { label: "W realizacji", labelDe: "In Bearbeitung", className: "text-blue-700 bg-blue-100 dark:bg-blue-950 dark:text-blue-300" },
-  shipped: { label: "Wysłane", labelDe: "Versandt", className: "text-indigo-700 bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300" },
+  shipped: { label: "Przekazane przewoźnikowi", labelDe: "An Spedition übergeben", className: "text-indigo-700 bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300" },
   delivered: { label: "Dostarczone", labelDe: "Geliefert", className: "text-emerald-700 bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300" },
   cancelled: { label: "Anulowane", labelDe: "Storniert", className: "text-red-700 bg-red-100 dark:bg-red-950 dark:text-red-300" },
 };
@@ -196,6 +198,27 @@ export default async function OrderDetailPage({
           {c.backAll}
         </LocalizedLink>
       </div>
+
+      {/* Powiadomienie o zmianie statusu — stoi ZAWSZE, patrz komentarz w
+          komponencie (sam decyduje, czy coś pokazać). Strefa czasu jawnie:
+          serwer liczy w UTC. */}
+      <StatusChangeNotice
+        orderId={order.id}
+        unseen={hasUnseenStatusChange(order)}
+        title={de ? "Der Status Ihrer Bestellung hat sich geändert" : "Status Twojego zamówienia się zmienił"}
+        body={`${de ? "Neuer Status" : "Nowy status"}: ${statusText}${
+          order.status_updated_at
+            ? ` · ${new Date(order.status_updated_at).toLocaleString(c.priceLocale, {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: "Europe/Warsaw",
+              })}`
+            : ""
+        }`}
+      />
 
       <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl p-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
