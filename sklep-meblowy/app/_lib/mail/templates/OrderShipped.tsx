@@ -5,29 +5,37 @@ import { MailButton, MailLayout } from "./_Layout";
 
 const COPY = {
   pl: {
-    preview: (nr: number) => `Zamówienie #${nr} jest w drodze`,
-    heading: "Twoje zamówienie jest w drodze",
-    intro: (nr: number) => `Zamówienie #${nr} zostało przekazane do transportu.`,
+    preview: (nr: number) => `Zamówienie #${nr} przekazane firmie transportowej`,
+    heading: "Zamówienie przekazane firmie transportowej",
+    intro: (nr: number) =>
+      `Twoje zamówienie #${nr} jest gotowe i zostało przekazane firmie transportowej.`,
     carrier: "Przewoźnik",
     tracking: "Numer śledzenia",
-    phone: "Firma transportowa skontaktuje się telefonicznie, aby ustalić termin dostawy.",
+    nextLabel: "Co dalej",
+    next: "Firma transportowa skontaktuje się z Tobą telefonicznie, aby ustalić dogodny termin dostawy. Prosimy o odbieranie połączeń z nieznanych numerów.",
     cta: "Zobacz zamówienie",
     noAccount:
       "Zamówienie nie jest powiązane z kontem. Jeśli utworzysz konto na ten sam adres e-mail, zobaczysz w nim historię i status zamówienia.",
   },
   de: {
-    preview: (nr: number) => `Bestellung #${nr} ist unterwegs`,
-    heading: "Ihre Bestellung ist unterwegs",
-    intro: (nr: number) => `Bestellung #${nr} wurde an den Transport übergeben.`,
+    preview: (nr: number) => `Bestellung #${nr} an die Spedition übergeben`,
+    heading: "Bestellung an die Spedition übergeben",
+    intro: (nr: number) =>
+      `Ihre Bestellung #${nr} ist fertig und wurde an die Spedition übergeben.`,
     carrier: "Spediteur",
     tracking: "Sendungsnummer",
-    phone: "Die Spedition ruft Sie an, um den Liefertermin zu vereinbaren.",
+    nextLabel: "Wie geht es weiter",
+    next: "Die Spedition ruft Sie an, um einen passenden Liefertermin zu vereinbaren. Bitte nehmen Sie auch Anrufe von unbekannten Nummern entgegen.",
     cta: "Bestellung ansehen",
     noAccount:
       "Diese Bestellung ist nicht mit einem Konto verknüpft. Wenn Sie ein Konto mit derselben E-Mail-Adresse erstellen, sehen Sie darin den Bestellverlauf und -status.",
   },
 } as const;
 
+// Mail po przejściu zamówienia na status `shipped`, który w panelu i u klienta
+// nazywa się „Przekazane przewoźnikowi" (do 2026-12-04: „Wysłane" — zmiana
+// nazwy i treści na prośbę właściciela, wartość w bazie została). Meble
+// wyjechały od nas do firmy transportowej, termin dostawy ustala przewoźnik.
 export function OrderShipped({
   order,
   branding,
@@ -81,8 +89,9 @@ export function OrderShipped({
         </>
       )}
 
-      <Text style={{ color: c.muted, fontSize: "13px", lineHeight: "1.6", margin: "8px 0 24px" }}>
-        {t.phone}
+      <Text style={labelStyle}>{t.nextLabel}</Text>
+      <Text style={{ color: c.fg, fontSize: "14px", lineHeight: "1.6", margin: "0 0 24px" }}>
+        {t.next}
       </Text>
 
       {hasAccount ? (

@@ -18,7 +18,7 @@ import type { OrderStatus, PaymentMethod } from "../types";
 // widziała, nie mogła zmienić jego treści i nie wiedziała, czy w ogóle poszedł.
 // Decyzja właściciela: automat ZNIKA — ten mail wysyła teraz świadomym klikiem
 // z karty zamówienia (akcja sendExternalOrderMail), więc żaden status nie
-// wysyła go już sam. Maile „Wysłane" i „Anulowane" bez zmian, dla obu rodzajów
+// wysyła go już sam. Maile „Przekazane przewoźnikowi" (`shipped`) i „Anulowane" bez zmian, dla obu rodzajów
 // zamówień.
 const NOTIFY_STATUSES: OrderStatus[] = ["shipped", "cancelled"];
 
