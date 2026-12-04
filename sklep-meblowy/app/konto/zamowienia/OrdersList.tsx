@@ -6,6 +6,7 @@ import { localizeHref } from "@/app/_lib/i18n";
 import { useClientLocale } from "@/app/_lib/useClientLocale";
 import { formatOrderAmount } from "@/app/_lib/money";
 import type { Order, OrderItem, OrderStatus } from "@/app/_lib/types";
+import { hasUnseenStatusChange } from "@/app/_lib/order-status-notice";
 
 const STATUS_LABELS: Record<OrderStatus, { label: string; labelDe: string; className: string }> = {
   pending: { label: "Oczekuje", labelDe: "Ausstehend", className: "text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300" },
@@ -40,6 +41,7 @@ export default function OrdersList({
         emptyFilter: "Keine Bestellungen in diesem Filter.",
         item: "Position",
         items: "Positionen",
+        newStatus: "Neuer Status",
       }
     : {
         heading: "Twoje zamówienia",
@@ -47,6 +49,7 @@ export default function OrdersList({
         emptyFilter: "Brak zamówień w tym filtrze.",
         item: "pozycja",
         items: "pozycji",
+        newStatus: "Nowy status",
       };
 
   const statusLabel = (s: OrderStatus) =>
@@ -112,11 +115,16 @@ export default function OrdersList({
           const statusText = de ? status.labelDe : status.label;
           const itemsCount =
             order.items?.reduce((s, i) => s + i.quantity, 0) ?? 0;
+          // Zmiana statusu, której klient jeszcze nie widział — gaśnie po
+          // otwarciu karty zamówienia (StatusChangeNotice).
+          const unseen = hasUnseenStatusChange(order);
           return (
             <Link
               key={order.id}
               href={localizeHref(`/konto/zamowienia/${order.id}`, locale)}
-              className="bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl p-6 hover:border-[var(--color-gold)] transition-colors flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"
+              className={`bg-[var(--card-bg)] border rounded-2xl p-6 hover:border-[var(--color-gold)] transition-colors flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 ${
+                unseen ? "border-[var(--color-gold)]" : "border-[var(--border)]"
+              }`}
             >
               <div className="flex-1 min-w-0">
                 <p className="font-mono text-sm text-[var(--muted)] mb-1">
@@ -136,8 +144,14 @@ export default function OrdersList({
                 </p>
               </div>
 
+              {unseen && (
+                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-sans font-semibold uppercase tracking-widest text-[var(--color-gold-text)]">
+                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[var(--color-gold)]" />
+                  {c.newStatus}
+                </span>
+              )}
               <span
-                className={`px-3 py-1 rounded-full text-xs font-sans uppercase tracking-widest ${status.className}`}
+                className={`self-start sm:self-auto px-3 py-1 rounded-full text-xs font-sans uppercase tracking-widest ${status.className}`}
               >
                 {statusText}
               </span>

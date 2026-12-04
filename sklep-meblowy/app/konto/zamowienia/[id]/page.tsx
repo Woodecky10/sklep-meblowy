@@ -15,6 +15,8 @@ import { orderItemLabel } from "@/app/_lib/order-issues";
 import { orderItemDisplayName } from "@/app/_lib/order-items";
 import { productsToReview } from "@/app/_lib/order-reviews";
 import StarRating from "@/app/_components/ui/StarRating";
+import StatusChangeNotice from "../StatusChangeNotice";
+import { hasUnseenStatusChange } from "@/app/_lib/order-status-notice";
 
 // Ten sam skrót numeru, który stoi na stronie (#XXXXXXXX) — liczony z adresu,
 // bez zapytania do bazy; nie ujawnia nic ponad to, co już jest w URL-u.
@@ -196,6 +198,27 @@ export default async function OrderDetailPage({
           {c.backAll}
         </LocalizedLink>
       </div>
+
+      {/* Powiadomienie o zmianie statusu — stoi ZAWSZE, patrz komentarz w
+          komponencie (sam decyduje, czy coś pokazać). Strefa czasu jawnie:
+          serwer liczy w UTC. */}
+      <StatusChangeNotice
+        orderId={order.id}
+        unseen={hasUnseenStatusChange(order)}
+        title={de ? "Der Status Ihrer Bestellung hat sich geändert" : "Status Twojego zamówienia się zmienił"}
+        body={`${de ? "Neuer Status" : "Nowy status"}: ${statusText}${
+          order.status_updated_at
+            ? ` · ${new Date(order.status_updated_at).toLocaleString(c.priceLocale, {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: "Europe/Warsaw",
+              })}`
+            : ""
+        }`}
+      />
 
       <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl p-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">

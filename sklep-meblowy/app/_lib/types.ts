@@ -333,6 +333,10 @@ export type Order = {
   delivery_cost: number | null;
   delivery_paid: boolean;
   status_updated_at: string | null;
+  // Kiedy klient ostatnio otworzył kartę zamówienia w koncie (migracja 88) —
+  // patrz order-status-notice.ts. Opcjonalne: select("*") przed migracją nie
+  // zwraca kolumny.
+  status_seen_at?: string | null;
   // Zamówienia spoza sklepu (migracja 81): nazwa źródła („Allegro") pokazywana
   // klientowi w mailu. null = złożone przez stronę.
   source: string | null;

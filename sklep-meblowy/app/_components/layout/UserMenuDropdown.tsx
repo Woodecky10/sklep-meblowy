@@ -10,10 +10,13 @@ export default function UserMenuDropdown({
   label,
   initial,
   isAdminUser = false,
+  orderUpdates = 0,
 }: {
   label: string;
   initial: string;
   isAdminUser?: boolean;
+  // Zamówienia ze zmianą statusu, której klient jeszcze nie widział.
+  orderUpdates?: number;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -33,12 +36,22 @@ export default function UserMenuDropdown({
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label={t.nav.myAccount}
+        aria-label={
+          orderUpdates > 0 ? `${t.nav.myAccount} — ${t.nav.orderUpdates}: ${orderUpdates}` : t.nav.myAccount
+        }
         aria-haspopup="menu"
         aria-expanded={open}
-        className="hidden sm:inline-flex w-9 h-9 items-center justify-center rounded-full bg-[var(--color-navy)] text-white text-sm font-semibold hover:bg-[var(--color-gold)] transition-colors"
+        className="relative hidden sm:inline-flex w-9 h-9 items-center justify-center rounded-full bg-[var(--color-navy)] text-white text-sm font-semibold hover:bg-[var(--color-gold)] transition-colors"
       >
         {initial}
+        {orderUpdates > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--color-gold)] text-white text-[10px] font-bold flex items-center justify-center leading-none"
+          >
+            {orderUpdates > 9 ? "9+" : orderUpdates}
+          </span>
+        )}
       </button>
 
       {open && (
@@ -77,9 +90,15 @@ export default function UserMenuDropdown({
             <LocalizedLink
               href="/konto/zamowienia"
               onClick={() => setOpen(false)}
-              className="px-4 py-2.5 text-sm text-[var(--fg)] hover:bg-[var(--border)] transition-colors"
+              className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm text-[var(--fg)] hover:bg-[var(--border)] transition-colors"
             >
               {t.nav.orders}
+              {orderUpdates > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-[var(--color-gold)] text-white text-[11px] font-bold leading-none">
+                  <span className="sr-only">{t.nav.orderUpdates}: </span>
+                  {orderUpdates}
+                </span>
+              )}
             </LocalizedLink>
             <form action={signOut} className="border-t border-[var(--border)]">
               <button

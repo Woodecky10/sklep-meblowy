@@ -224,3 +224,29 @@ export async function submitOrderIssue(formData: FormData): Promise<SubmitOrderI
     ),
   };
 }
+
+// Klient otworzył kartę zamówienia — gasimy powiadomienie o zmianie statusu
+// (migracja 88, reguła w order-status-notice.ts). Wołane z efektu w
+// StatusChangeNotice. Zwraca true tylko gdy zapis faktycznie trafił w wiersz;
+// świadomie BEZ revalidatePath — odświeżeniem steruje komponent.
+// Service-role jak w cancelOrder: klient nie ma prawa UPDATE na orders,
+// własność wymusza filtr user_id z sesji.
+export async function markOrderStatusSeen(orderId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  const admin = await createAdminClient();
+  const { data, error } = await admin
+    .from("orders")
+    .update({ status_seen_at: new Date().toISOString() } as never)
+    .eq("id", orderId)
+    .eq("user_id", user.id)
+    .select("id");
+  if (error) {
+    console.error("[konto] zapis status_seen_at nieudany:", error.message);
+    return false;
+  }
+  return (data?.length ?? 0) > 0;
+}

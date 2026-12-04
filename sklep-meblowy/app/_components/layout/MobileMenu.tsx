@@ -14,6 +14,7 @@ export type MobileMenuLabels = {
   adminPanel: string;
   myAccount: string;
   orders: string;
+  orderUpdates: string;
   logout: string;
   login: string;
   register: string;
@@ -24,12 +25,15 @@ export default function MobileMenu({
   isAdmin = false,
   nodes = [],
   pageLinks = [],
+  orderUpdates = 0,
   labels,
 }: {
   isLoggedIn?: boolean;
   isAdmin?: boolean;
   nodes?: MenuNode[];
   pageLinks?: PageLink[];
+  // Zamówienia ze zmianą statusu, której klient jeszcze nie widział.
+  orderUpdates?: number;
   labels: MobileMenuLabels;
 }) {
   const [open, setOpen] = useState(false);
@@ -39,9 +43,18 @@ export default function MobileMenu({
     <>
       <button
         onClick={() => setOpen(!open)}
-        className="lg:hidden w-9 h-9 flex items-center justify-center rounded-full border border-[var(--border)] text-[var(--fg)]"
-        aria-label={labels.menu}
+        className="relative lg:hidden w-9 h-9 flex items-center justify-center rounded-full border border-[var(--border)] text-[var(--fg)]"
+        aria-label={orderUpdates > 0 ? `${labels.menu} — ${labels.orderUpdates}: ${orderUpdates}` : labels.menu}
       >
+        {/* Poniżej sm awatara konta nie ma — znacznik musi stać na hamburgerze. */}
+        {orderUpdates > 0 && !open && (
+          <span
+            aria-hidden="true"
+            className="sm:hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--color-gold)] text-white text-[10px] font-bold flex items-center justify-center leading-none"
+          >
+            {orderUpdates > 9 ? "9+" : orderUpdates}
+          </span>
+        )}
         {open ? (
           <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path d="M18 6 6 18M6 6l12 12" />
@@ -165,9 +178,15 @@ export default function MobileMenu({
                   <LocalizedLink
                     href="/konto/zamowienia"
                     onClick={() => setOpen(false)}
-                    className="font-sans text-sm uppercase tracking-widest text-[var(--fg)] hover:text-[var(--color-gold)] transition-colors"
+                    className="font-sans text-sm uppercase tracking-widest text-[var(--fg)] hover:text-[var(--color-gold)] transition-colors flex items-center gap-2"
                   >
                     {labels.orders}
+                    {orderUpdates > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--color-gold)] text-white text-[11px] font-bold leading-none tracking-normal">
+                        <span className="sr-only">{labels.orderUpdates}: </span>
+                        {orderUpdates}
+                      </span>
+                    )}
                   </LocalizedLink>
                   <form action={signOut}>
                     <button

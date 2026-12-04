@@ -14,6 +14,7 @@ export type PlShape = {
     adminPanel: string;
     myAccount: string;
     orders: string;
+    orderUpdates: string;
     logout: string;
     login: string;
     register: string;
@@ -469,6 +470,7 @@ export const pl = {
     adminPanel: "Panel admina",
     myAccount: "Moje konto",
     orders: "Zamówienia",
+    orderUpdates: "nowe zmiany statusu zamówień",
     logout: "Wyloguj",
     login: "Zaloguj się",
     register: "Zarejestruj się",
