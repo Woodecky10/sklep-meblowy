@@ -5,8 +5,7 @@ import type { OrderStatus, PaymentMethod } from "../types";
 //
 // Świadomie POZA listą:
 // - `processing` — ten status admin ustawia, żeby zabrać zamówienie do
-//   realizacji, czyli tym samym klikiem gasi licznik nowych zamówień
-//   (PR #100). Mail tutaj strzelałby do klienta przy każdym odhaczeniu.
+//   realizacji. Mail tutaj strzelałby do klienta przy każdym odhaczeniu.
 //   Dodatkowo createOrder nadaje `processing` zamówieniom COD od razu,
 //   a notyfikacja P24 — opłaconym online (STATUS_AFTER_PAYMENT).
 // - `paid` — dziś tylko zamówienia zewnętrzne i starsze opłacone online.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/app/_lib/admin";
 import { getNewOrderIssuesCount } from "@/app/_lib/order-issues-data";
-import { getNewOrdersCount } from "@/app/_lib/orders";
+import { getOpenOrdersCount } from "@/app/_lib/orders";
 import { getNewSampleOrdersCount } from "@/app/_lib/samples";
 import { getUnreviewedReviewsCount } from "@/app/_lib/reviews-admin";
 import AdminShell from "./AdminShell";
@@ -27,7 +27,7 @@ export default async function AdminLayout({
   // do każdej podstrony panelu.
   const [newIssues, newOrders, newSamples, newReviews] = await Promise.all([
     getNewOrderIssuesCount(),
-    getNewOrdersCount(),
+    getOpenOrdersCount(),
     getNewSampleOrdersCount(),
     getUnreviewedReviewsCount(),
   ]);
