@@ -673,6 +673,42 @@ export function ProductsForm({
   );
 }
 
+// ── Spis treści ──────────────────────────────────────────────────────────
+// Punkty liczą się same (H2 z sekcji „Tekst") — tu tylko opcjonalny nagłówek.
+
+export function TocForm({ block, onResult }: BlockFormProps) {
+  const c = block.content;
+  const [heading, setHeading] = useState(cs(c.heading));
+  const [headingDe, setHeadingDe] = useState(cs(c.heading_de));
+  const [saving, startTransition] = useTransition();
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    startTransition(async () => {
+      onResult(await updateContentBlock(block.id, { heading, heading_de: headingDe }));
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-sm text-[var(--muted)]">
+        Punkty spisu tworzą się same z nagłówków H2 (przycisk „H2” w edytorze)
+        w sekcjach „Tekst” na tej stronie — kliknięcie punktu przewija do
+        nagłówka. Gdy strona nie ma żadnego H2, spis się nie pokazuje.
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Nagłówek (opcjonalnie)">
+          <input value={heading} onChange={(e) => setHeading(e.target.value)} maxLength={200} className={inputCls} placeholder="Spis treści" />
+        </Field>
+        <Field label="Nagłówek (DE)">
+          <input value={headingDe} onChange={(e) => setHeadingDe(e.target.value)} maxLength={200} className={inputCls} placeholder="Inhaltsverzeichnis" />
+        </Field>
+      </div>
+      <SaveButton saving={saving} />
+    </form>
+  );
+}
+
 // ── Tekst (WYSIWYG) ──────────────────────────────────────────────────────
 
 export function TextForm({ block, onResult }: BlockFormProps) {

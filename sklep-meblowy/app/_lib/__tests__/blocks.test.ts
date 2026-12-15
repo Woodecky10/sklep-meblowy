@@ -340,6 +340,46 @@ describe("validateBlockContent", () => {
   });
 });
 
+describe("blok toc (spis treści)", () => {
+  it("jest typem treściowym z wpisem w rejestrze; default bez nagłówka", () => {
+    expect(isContentBlockType("toc")).toBe(true);
+    expect(CONTENT_BLOCK_DEFS.toc.name).toBe("Spis treści");
+    expect(CONTENT_BLOCK_DEFS.toc.description).toMatch(/H2/);
+    expect(CONTENT_BLOCK_DEFS.toc.defaultContent()).toEqual({});
+  });
+  it("localizeBlock: nagłówek PL/DE z fallbackiem PL; pusty → null", () => {
+    const r = row({ block_type: "toc", content: { heading: "W tym wpisie", heading_de: "In diesem Beitrag" } });
+    expect(localizeBlock(r, "pl")).toMatchObject({ type: "toc", content: { heading: "W tym wpisie" } });
+    expect(localizeBlock(r, "de")).toMatchObject({ type: "toc", content: { heading: "In diesem Beitrag" } });
+    const noDe = row({ block_type: "toc", content: { heading: "W tym wpisie" } });
+    expect(localizeBlock(noDe, "de")).toMatchObject({ content: { heading: "W tym wpisie" } });
+    const empty = row({ block_type: "toc", content: {} });
+    expect(localizeBlock(empty, "pl")).toEqual({
+      id: empty.id,
+      visible: true,
+      type: "toc",
+      content: { heading: null },
+    });
+  });
+  it("validateBlockContent: wszystko opcjonalne; trim; puste pola pomijane; śmieci odrzucone", () => {
+    const empty = validateBlockContent("toc", {});
+    expect(empty).toEqual({ ok: true, content: {} });
+    const blank = validateBlockContent("toc", { heading: "   ", heading_de: "" });
+    expect(blank).toEqual({ ok: true, content: {} });
+    const full = validateBlockContent("toc", {
+      heading: "  Spis  ",
+      heading_de: " Inhalt ",
+      body: "<script>x</script>",
+    });
+    expect(full).toEqual({ ok: true, content: { heading: "Spis", heading_de: "Inhalt" } });
+  });
+  it("validateBlockContent: obcina nagłówek do 200 znaków; odrzuca nie-obiekt", () => {
+    const long = validateBlockContent("toc", { heading: "a".repeat(500) });
+    expect(long.ok && (long.content.heading as string).length).toBe(200);
+    expect(validateBlockContent("toc", null).ok).toBe(false);
+  });
+});
+
 describe("blok text", () => {
   it("jest typem tresciowym z wpisem w rejestrze", () => {
     expect(isContentBlockType("text")).toBe(true);

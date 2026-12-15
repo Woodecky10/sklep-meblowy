@@ -252,6 +252,7 @@ export const de: DeepPartial<PlShape> = {
     confirm: "Bestätigen",
     cancel: "Abbrechen",
     confirmTitle: "Bestätigung",
+    tocHeading: "Inhaltsverzeichnis",
   },
   meta: {
     tagline: "Premium-Möbel",

@@ -20,6 +20,7 @@ import {
   isSystemBlockType,
   type LocalizedContentBlock,
 } from "@/app/_lib/blocks";
+import { buildPageToc } from "@/app/_lib/toc";
 import { getIsAdmin } from "@/app/_lib/admin";
 import ContentBlock from "@/app/_components/blocks/ContentBlock";
 
@@ -80,6 +81,9 @@ export default async function PodstronaPage({ params }: Props) {
         b !== null && b.visible && !isSystemBlockType(b.type)
     );
   const meta = localizePageMeta(page, locale);
+  // Spis treści liczony raz dla całej strony: punkty dla bloku „Spis treści”
+  // i id nagłówków H2 dla bloków „Tekst” (te same, deterministyczne).
+  const toc = buildPageToc(blocks);
 
   return (
     <div className="pb-8">
@@ -97,7 +101,7 @@ export default async function PodstronaPage({ params }: Props) {
       </header>
       {blocks.map((b) => (
         <Fragment key={b.id}>
-          <ContentBlock block={b} locale={locale} />
+          <ContentBlock block={b} locale={locale} toc={toc} />
         </Fragment>
       ))}
     </div>

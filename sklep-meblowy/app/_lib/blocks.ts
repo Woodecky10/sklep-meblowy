@@ -32,6 +32,7 @@ export const CONTENT_BLOCK_TYPES = [
   "faq",
   "reviews",
   "text",
+  "toc",
 ] as const;
 export type ContentBlockType = (typeof CONTENT_BLOCK_TYPES)[number];
 
@@ -91,6 +92,14 @@ export const CONTENT_BLOCK_DEFS: Record<
     name: "Tekst",
     description: "Sformatowany tekst (nagłówki, listy, pogrubienie, link, wyrównanie).",
     defaultContent: () => ({ body: "" }),
+  },
+  // Spis treści (2026-12) — punkty liczy strona z H2 bloków „Tekst"
+  // (app/_lib/toc.ts); w treści bloku jest tylko opcjonalny nagłówek.
+  toc: {
+    name: "Spis treści",
+    description:
+      "Lista linków do rozdziałów wpisu. Punkty tworzą się automatycznie z nagłówków H2 w sekcjach „Tekst” na tej stronie — nic nie trzeba wpisywać.",
+    defaultContent: () => ({}),
   },
 };
 
@@ -185,6 +194,10 @@ export type LocalizedReviewsContent = {
 export type LocalizedTextContent = {
   body: string | null;
 };
+// heading null → TocBlock bierze domyślny tekst ze słownika (common.tocHeading).
+export type LocalizedTocContent = {
+  heading: string | null;
+};
 export type LocalizedSystemBlock = {
   id: string;
   visible: boolean;
@@ -199,6 +212,7 @@ export type LocalizedContentBlock = { id: string; visible: boolean } & (
   | { type: "faq"; content: LocalizedFaqContent }
   | { type: "reviews"; content: LocalizedReviewsContent }
   | { type: "text"; content: LocalizedTextContent }
+  | { type: "toc"; content: LocalizedTocContent }
 );
 export type LocalizedBlock = LocalizedSystemBlock | LocalizedContentBlock;
 
@@ -330,6 +344,8 @@ export function localizeBlock(row: PageBlockRow, locale: Locale): LocalizedBlock
         content: { body: bodyRaw ? sanitizeRichHtml(bodyRaw) : null },
       };
     }
+    case "toc":
+      return { ...base, type: "toc", content: { heading: pickLoc(c, "heading", locale) } };
     default:
       return null; // nieznany typ — fail-open (kompatybilność w przód)
   }
@@ -515,5 +531,8 @@ export function validateBlockContent(
         content: { body, ...(bodyDe ? { body_de: bodyDe } : {}) },
       };
     }
+    case "toc":
+      // Wszystko opcjonalne — pusty nagłówek = domyślny „Spis treści".
+      return { ok: true, content: locPair(o, "heading", MAX_SHORT) };
   }
 }

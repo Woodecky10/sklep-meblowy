@@ -168,6 +168,10 @@ export default async function RootLayout({
       lang={locale}
       className={`${inter.variable} ${playfair.variable} ${lato.variable} ${cormorant.variable} ${montserrat.variable} ${nunitoSans.variable} ${lora.variable}`}
       suppressHydrationWarning
+      // Next 16: przy przejściu między stronami chwilowo wyłącza płynne
+      // przewijanie (włączane w globals.css na stronach ze spisem treści),
+      // żeby skok na górę nowej strony był natychmiastowy.
+      data-scroll-behavior="smooth"
     >
       <body className="min-h-screen flex flex-col antialiased">
         {/* Organization (schema.org) — kim jest sklep: nazwa, logo, adres, NIP,

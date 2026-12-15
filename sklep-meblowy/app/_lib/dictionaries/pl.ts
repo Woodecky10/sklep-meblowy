@@ -247,6 +247,7 @@ export type PlShape = {
     confirm: string;
     cancel: string;
     confirmTitle: string;
+    tocHeading: string;
   };
   meta: {
     tagline: string;
@@ -714,6 +715,8 @@ export const pl = {
     confirm: "Potwierdź",
     cancel: "Anuluj",
     confirmTitle: "Potwierdzenie",
+    // Domyślny nagłówek bloku „Spis treści” (gdy admin nie wpisał własnego).
+    tocHeading: "Spis treści",
   },
   meta: {
     tagline: "Meble premium",

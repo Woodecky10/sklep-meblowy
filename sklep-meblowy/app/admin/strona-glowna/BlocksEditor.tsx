@@ -17,6 +17,7 @@ import {
   ReviewsForm,
   ProductsForm,
   TextForm,
+  TocForm,
   type BlockPickerData,
   cs,
 } from "./BlockForms";
@@ -351,6 +352,9 @@ export default function BlocksEditor({
                   )}
                   {contentMeta && b.block_type === "text" && (
                     <TextForm block={b} onResult={handleResult} />
+                  )}
+                  {contentMeta && b.block_type === "toc" && (
+                    <TocForm block={b} onResult={handleResult} />
                   )}
                 </>
               )}

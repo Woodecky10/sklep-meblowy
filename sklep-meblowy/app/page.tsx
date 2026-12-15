@@ -23,6 +23,7 @@ import { getHomepageReviews } from "./_lib/reviews";
 import TrustBar from "./_components/ui/TrustBar";
 import { localizeBlock, type LocalizedBlock } from "./_lib/blocks";
 import { getHomeBlocks } from "./_lib/blocks-server";
+import { buildPageToc } from "./_lib/toc";
 import ContentBlock from "./_components/blocks/ContentBlock";
 import HomeCollections from "./_components/blocks/HomeCollections";
 import HomeBundles from "./_components/blocks/HomeBundles";
@@ -91,6 +92,9 @@ export default async function HomePage() {
   const blocks = dbBlocks
     .map((b) => localizeBlock(b, locale))
     .filter((b): b is LocalizedBlock => b !== null);
+  // Spis treści home (gdy admin wstawi blok „Spis treści”): H2 z widocznych
+  // bloków „Tekst” — ukryte pomija buildPageToc.
+  const toc = buildPageToc(blocks);
   const categoryLabels = new Map(allCategories.map((c) => [c.slug, c.label]));
   const hasTrustBar = blocks.some((b) => b.visible && b.type === "trust_bar");
   // Jedyny <h1> strony wisi pod hero, ale TYLKO gdy hero otwiera stronę.
@@ -324,7 +328,7 @@ export default async function HomePage() {
     }
 
     // Bloki treściowe — wspólny dispatcher.
-    return <ContentBlock block={b} locale={locale} />;
+    return <ContentBlock block={b} locale={locale} toc={toc} />;
   }
 
   return (
