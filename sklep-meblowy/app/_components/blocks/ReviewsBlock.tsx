@@ -1,13 +1,21 @@
 import type { LocalizedReviewsContent } from "@/app/_lib/blocks";
 
-export default function ReviewsBlock({ content }: { content: LocalizedReviewsContent }) {
+export default function ReviewsBlock({
+  content,
+  headingId = null,
+}: {
+  content: LocalizedReviewsContent;
+  headingId?: string | null;
+}) {
   const { heading, items } = content;
   if (items.length === 0) return null;
   return (
     <section className="max-w-7xl mx-auto px-6 py-24">
       {heading && (
         <div className="text-center mb-16">
-          <h2 className="font-display text-4xl font-bold text-[var(--fg)]">{heading}</h2>
+          <h2 id={headingId ?? undefined} className="font-display text-4xl font-bold text-[var(--fg)]">
+            {heading}
+          </h2>
         </div>
       )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

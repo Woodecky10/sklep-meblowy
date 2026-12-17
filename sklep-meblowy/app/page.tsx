@@ -21,7 +21,13 @@ import ReviewCard from "./_components/ui/ReviewCard";
 import ProductCarousel from "./_components/ui/ProductCarousel";
 import { getHomepageReviews } from "./_lib/reviews";
 import TrustBar from "./_components/ui/TrustBar";
-import { localizeBlock, type LocalizedBlock } from "./_lib/blocks";
+import {
+  localizeBlock,
+  isSystemBlockType,
+  type LocalizedBlock,
+  type LocalizedContentBlock,
+} from "./_lib/blocks";
+import { collectHeadings } from "./_lib/page-toc";
 import { getHomeBlocks } from "./_lib/blocks-server";
 import ContentBlock from "./_components/blocks/ContentBlock";
 import HomeCollections from "./_components/blocks/HomeCollections";
@@ -92,6 +98,11 @@ export default async function HomePage() {
     .map((b) => localizeBlock(b, locale))
     .filter((b): b is LocalizedBlock => b !== null);
   const categoryLabels = new Map(allCategories.map((c) => [c.slug, c.label]));
+  const headings = collectHeadings(
+    blocks.filter(
+      (b): b is LocalizedContentBlock => b.visible && !isSystemBlockType(b.type)
+    )
+  );
   const hasTrustBar = blocks.some((b) => b.visible && b.type === "trust_bar");
   // Jedyny <h1> strony wisi pod hero, ale TYLKO gdy hero otwiera stronę.
   // Kolejność i widoczność bloków ustawia panel, a mergeHomeBlocks nie
@@ -324,7 +335,7 @@ export default async function HomePage() {
     }
 
     // Bloki treściowe — wspólny dispatcher.
-    return <ContentBlock block={b} locale={locale} />;
+    return <ContentBlock block={b} locale={locale} headings={headings} />;
   }
 
   return (

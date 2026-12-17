@@ -21,6 +21,7 @@ import {
   type LocalizedContentBlock,
 } from "@/app/_lib/blocks";
 import { getIsAdmin } from "@/app/_lib/admin";
+import { collectHeadings } from "@/app/_lib/page-toc";
 import ContentBlock from "@/app/_components/blocks/ContentBlock";
 
 // Pierwszy top-level dynamiczny segment: statyczne trasy (sklep, koszyk,
@@ -80,6 +81,7 @@ export default async function PodstronaPage({ params }: Props) {
         b !== null && b.visible && !isSystemBlockType(b.type)
     );
   const meta = localizePageMeta(page, locale);
+  const headings = collectHeadings(blocks);
 
   return (
     <div className="pb-8">
@@ -97,7 +99,7 @@ export default async function PodstronaPage({ params }: Props) {
       </header>
       {blocks.map((b) => (
         <Fragment key={b.id}>
-          <ContentBlock block={b} locale={locale} />
+          <ContentBlock block={b} locale={locale} headings={headings} />
         </Fragment>
       ))}
     </div>

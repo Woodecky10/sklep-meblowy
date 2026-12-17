@@ -3,7 +3,13 @@
 import { useState } from "react";
 import type { LocalizedFaqContent } from "@/app/_lib/blocks";
 
-export default function FaqBlock({ content }: { content: LocalizedFaqContent }) {
+export default function FaqBlock({
+  content,
+  headingId = null,
+}: {
+  content: LocalizedFaqContent;
+  headingId?: string | null;
+}) {
   const { heading, items } = content;
   const [open, setOpen] = useState<Set<number>>(() => new Set());
   if (items.length === 0) return null;
@@ -21,7 +27,9 @@ export default function FaqBlock({ content }: { content: LocalizedFaqContent }) 
     <section className="max-w-3xl mx-auto px-6 py-24">
       {heading && (
         <div className="text-center mb-16">
-          <h2 className="font-display text-4xl font-bold text-[var(--fg)]">{heading}</h2>
+          <h2 id={headingId ?? undefined} className="font-display text-4xl font-bold text-[var(--fg)]">
+            {heading}
+          </h2>
         </div>
       )}
       <div className="border-t border-[var(--border)]">

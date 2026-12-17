@@ -11,9 +11,11 @@ import type { LocalizedProductsContent } from "@/app/_lib/blocks";
 export default async function ProductsBlock({
   content,
   locale,
+  headingId = null,
 }: {
   content: LocalizedProductsContent;
   locale: Locale;
+  headingId?: string | null;
 }) {
   const t = getDictionary(locale);
   const [products, wishlistIds, rate, categories] = await Promise.all([
@@ -31,7 +33,7 @@ export default async function ProductsBlock({
         <div className="flex items-end justify-between mb-16">
           <div>
             {content.heading && (
-              <h2 className="font-display text-4xl font-bold text-[var(--fg)]">
+              <h2 id={headingId ?? undefined} className="font-display text-4xl font-bold text-[var(--fg)]">
                 {content.heading}
               </h2>
             )}

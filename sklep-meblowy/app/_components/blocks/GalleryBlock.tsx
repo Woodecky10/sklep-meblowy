@@ -1,7 +1,13 @@
 import Image from "next/image";
 import type { LocalizedGalleryContent } from "@/app/_lib/blocks";
 
-export default function GalleryBlock({ content }: { content: LocalizedGalleryContent }) {
+export default function GalleryBlock({
+  content,
+  headingId = null,
+}: {
+  content: LocalizedGalleryContent;
+  headingId?: string | null;
+}) {
   const { heading, images, caption_align, columns } = content;
   if (images.length === 0) return null;
 
@@ -28,7 +34,9 @@ export default function GalleryBlock({ content }: { content: LocalizedGalleryCon
     <section className="max-w-7xl mx-auto px-6 py-24">
       {heading && (
         <div className="text-center mb-16">
-          <h2 className="font-display text-4xl font-bold text-[var(--fg)]">{heading}</h2>
+          <h2 id={headingId ?? undefined} className="font-display text-4xl font-bold text-[var(--fg)]">
+            {heading}
+          </h2>
         </div>
       )}
       <div className={containerCls}>
