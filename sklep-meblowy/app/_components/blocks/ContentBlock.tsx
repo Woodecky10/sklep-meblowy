@@ -4,6 +4,8 @@ import ProductsBlock from "./ProductsBlock";
 import FaqBlock from "./FaqBlock";
 import ReviewsBlock from "./ReviewsBlock";
 import TextBlock from "./TextBlock";
+import TocBlock from "./TocBlock";
+import { blockAnchors, tocEntries, type TocHeading } from "@/app/_lib/page-toc";
 import type { LocalizedContentBlock } from "@/app/_lib/blocks";
 import type { Locale } from "@/app/_lib/i18n";
 
@@ -12,22 +14,40 @@ import type { Locale } from "@/app/_lib/i18n";
 export default function ContentBlock({
   block,
   locale,
+  headings = [],
 }: {
   block: LocalizedContentBlock;
   locale: Locale;
+  headings?: readonly TocHeading[];
 }) {
+  const anchors = blockAnchors(headings, block.id);
   switch (block.type) {
     case "banner":
-      return <BannerBlock content={block.content} />;
+      return (
+        <BannerBlock
+          content={block.content}
+          headingId={anchors.heading}
+          bodyHeadingIds={anchors.body}
+        />
+      );
     case "gallery":
-      return <GalleryBlock content={block.content} />;
+      return <GalleryBlock content={block.content} headingId={anchors.heading} />;
     case "products":
-      return <ProductsBlock content={block.content} locale={locale} />;
+      return (
+        <ProductsBlock content={block.content} locale={locale} headingId={anchors.heading} />
+      );
     case "faq":
-      return <FaqBlock content={block.content} />;
+      return <FaqBlock content={block.content} headingId={anchors.heading} />;
     case "reviews":
-      return <ReviewsBlock content={block.content} />;
+      return <ReviewsBlock content={block.content} headingId={anchors.heading} />;
     case "text":
-      return <TextBlock content={block.content} />;
+      return <TextBlock content={block.content} bodyHeadingIds={anchors.body} />;
+    case "toc":
+      return (
+        <TocBlock
+          heading={block.content.heading}
+          entries={tocEntries(block.content.items, headings)}
+        />
+      );
   }
 }

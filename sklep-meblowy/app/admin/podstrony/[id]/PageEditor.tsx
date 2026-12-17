@@ -25,6 +25,7 @@ import {
   cs,
   type BlockPickerData,
 } from "@/app/admin/strona-glowna/BlockForms";
+import { TocForm } from "@/app/admin/strona-glowna/TocForm";
 import {
   CONTENT_BLOCK_DEFS,
   isContentBlockType,
@@ -268,6 +269,7 @@ export default function PageEditor({
                   {b.block_type === "reviews" && <ReviewsForm block={b} onResult={handleResult} />}
                   {b.block_type === "products" && <ProductsForm block={b} onResult={handleResult} picker={picker} />}
                   {b.block_type === "text" && <TextForm block={b} onResult={handleResult} />}
+                  {b.block_type === "toc" && <TocForm block={b} onResult={handleResult} siblings={blocks} />}
                 </div>
               )}
             </Card>

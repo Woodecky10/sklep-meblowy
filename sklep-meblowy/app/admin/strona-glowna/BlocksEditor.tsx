@@ -20,6 +20,7 @@ import {
   type BlockPickerData,
   cs,
 } from "./BlockForms";
+import { TocForm } from "./TocForm";
 import TrustItemsEditor from "./TrustItemsEditor";
 import SiteTextsCard from "./SiteTextsCard";
 import TopBarSettingsCard from "./TopBarSettingsCard";
@@ -351,6 +352,9 @@ export default function BlocksEditor({
                   )}
                   {contentMeta && b.block_type === "text" && (
                     <TextForm block={b} onResult={handleResult} />
+                  )}
+                  {contentMeta && b.block_type === "toc" && (
+                    <TocForm block={b} onResult={handleResult} siblings={blocks} />
                   )}
                 </>
               )}

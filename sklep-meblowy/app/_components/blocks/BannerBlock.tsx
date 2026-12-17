@@ -1,6 +1,7 @@
 import Image from "next/image";
 import LocalizedLink from "@/app/_components/ui/LocalizedLink";
 import { sanitizeRichHtml } from "@/app/_lib/product-html";
+import { withHeadingIds } from "@/app/_lib/page-toc";
 import type { LocalizedBannerContent } from "@/app/_lib/blocks";
 
 // CTA: wewnętrzne ścieżki przez LocalizedLink (zachowuje /de), zewnętrzne <a>.
@@ -21,7 +22,15 @@ function Cta({ label, href }: { label: string; href: string }) {
   );
 }
 
-export default function BannerBlock({ content }: { content: LocalizedBannerContent }) {
+export default function BannerBlock({
+  content,
+  headingId = null,
+  bodyHeadingIds = {},
+}: {
+  content: LocalizedBannerContent;
+  headingId?: string | null;
+  bodyHeadingIds?: Record<number, string>;
+}) {
   const { heading, body, image_url, layout, cta_label, cta_href } = content;
   if (!heading && !body && !image_url) return null;
 
@@ -29,6 +38,7 @@ export default function BannerBlock({ content }: { content: LocalizedBannerConte
     <div className={layout === "background" ? "max-w-2xl mx-auto text-center" : ""}>
       {heading && (
         <h2
+          id={headingId ?? undefined}
           className={`font-display text-4xl font-bold mb-6 ${
             layout === "background" ? "text-white" : "text-[var(--fg)]"
           }`}
@@ -39,7 +49,7 @@ export default function BannerBlock({ content }: { content: LocalizedBannerConte
       {body && (
         <div
           className={`rich-text mb-8 ${layout === "background" ? "text-white [&_a]:text-white" : "text-[var(--muted)]"}`}
-          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(body) }}
+          dangerouslySetInnerHTML={{ __html: withHeadingIds(sanitizeRichHtml(body), bodyHeadingIds) }}
         />
       )}
       {cta_label && cta_href && <Cta label={cta_label} href={cta_href} />}
