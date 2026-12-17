@@ -91,8 +91,9 @@ export function TocForm({
           </ul>
         )}
         <p className="mt-2 text-xs text-[var(--muted)]">
-          Nowe nagłówki pojawią się tutaj po zapisaniu sekcji, w której je dopisano. Nowy nagłówek nie wchodzi do spisu
-          sam — trzeba go zaznaczyć.
+          Nowe nagłówki pojawią się tutaj po zapisaniu sekcji, w której je dopisano, i nie wchodzą do spisu same.
+          Wyjątek: jeśli w sekcji tekstowej dopiszesz albo usuniesz nagłówek powyżej zaznaczonego, zaznaczenie przesunie
+          się na sąsiedni — po takiej zmianie sprawdź tu listę.
         </p>
       </Field>
 

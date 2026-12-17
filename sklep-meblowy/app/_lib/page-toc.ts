@@ -36,6 +36,7 @@ const ENTITIES: Record<string, string> = {
 
 function htmlToText(html: string): string {
   return html
+    .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]*>/g, "")
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
       if (e[0] === "#") {
@@ -129,7 +130,9 @@ export function withHeadingIds(html: string, ids: Record<number, string>): strin
   let n = 0;
   return html.replace(headingRe(), (full, tag: string, attrs: string | undefined, inner: string) => {
     const id = ids[n++];
-    if (!id) return full;
+    // Id wchodzi do HTML-u bez escapowania — bezpieczne tylko dla slugów
+    // (`[a-z0-9-]`), które podają wywołujący; cokolwiek innego pomijamy.
+    if (!id || !/^[a-z0-9-]+$/.test(id)) return full;
     return `<${tag} id="${id}"${attrs ?? ""}>${inner}</${tag}>`;
   });
 }

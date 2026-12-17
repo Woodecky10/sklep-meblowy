@@ -137,3 +137,19 @@ describe("TOC_KEY_RE", () => {
     expect(TOC_KEY_RE.test("abc:h")).toBe(false);
   });
 });
+
+describe("poprawki końcowe", () => {
+  it("<br> w nagłówku staje się spacją w tekście i kotwicy", () => {
+    const blocks: LocalizedContentBlock[] = [
+      { id: U1, visible: true, type: "text", content: { body: "<h2>Linia1<br>Linia2</h2>" } },
+    ];
+    const [h] = collectHeadings(blocks);
+    expect(h.text).toBe("Linia1 Linia2");
+    expect(h.anchor).toBe("linia1-linia2");
+  });
+
+  it("withHeadingIds pomija id spoza [a-z0-9-]", () => {
+    const html = "<h2>A</h2>";
+    expect(withHeadingIds(html, { 0: 'x" onclick="y' })).toBe(html);
+  });
+});
