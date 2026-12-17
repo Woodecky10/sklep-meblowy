@@ -381,16 +381,29 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 (uzupełniane w trakcie — jedyny trwały nośnik stanu, `.superpowers/sdd/` jest gitignorowany)
 
-- [ ] Task 1 — moduł `page-toc.ts`
-- [ ] Task 2 — typ bloku `toc`
-- [ ] Task 3 — kotwice i blok na stronie
-- [ ] Task 4 — formularz w panelu
-- [ ] Task 5 — sprawdzenie, recenzja, wdrożenie
+- [x] Task 1 — `2b21973`, recenzja czysta
+- [x] Task 2 — `e30eda7`, recenzja czysta (przy okazji `TOC_KEY_RE` wyrównany do dokładnej wartości z planu)
+- [x] Task 3 — `851331e`, recenzja czysta; e2e kotwic na buildzie 2/2
+- [x] Task 4 — `1439c49`, recenzja czysta; e2e panelu na buildzie 1/1 (po odświeżeniu sesji admina testem logowania)
+- [ ] Task 5 — krok 1 (testy 2239, lint 0 błędów, build OK) i krok 2 (recenzja całej gałęzi, Opus: „With fixes") WYKONANE; tura poprawek `30092e7`. Kroki 3–4 (próba na szkicu, PR/merge) czekają na zgodę właściciela.
 
 **Rozstrzygnięcia (z dziennika wykonania):**
 
 - (z planowania) Bez płynnego przewijania — globalne `scroll-behavior: smooth` zmieniłoby też inne przewijania w sklepie; spec dopuszcza zwykły skok. Follow-up, jeśli właścicielka zechce.
+- Task 3: plan oczekiwał kotwicy `…-wybrac-2` dla „powtórzonego" nagłówka poradnika, ale oba teksty różnią się przedrostkiem „2.", więc kotwice są różne bez `-2`; e2e poprawiony, odróżnianie identycznych tekstów pilnują testy jednostkowe.
+- Recenzja całości: notka w formularzu spisu mówiła „nowy nagłówek nie wchodzi do spisu sam", co przeczyło znanemu kosztowi kluczy pozycyjnych — notka ostrzega teraz, że dopisanie/usunięcie nagłówka powyżej zaznaczonego w sekcji tekstowej przesuwa zaznaczenie.
+- Tura poprawek dołożyła: `<br>` w nagłówku → spacja; `withHeadingIds` pomija id spoza `[a-z0-9-]`; test renderu `TocBlock` (nikt wcześniej nie widział go z danymi).
+- Blok „Spis treści" jest dostępny także w edytorze strony głównej (spec: „dostępny także na stronie głównej").
 
 **Otwarte:**
 
+- [ ] Task 5 krok 3 (opcjonalny, za zgodą): pełna próba na niewidocznym szkicu podstrony.
+- [ ] Task 5 krok 4: PR i merge (= wdrożenie) za zgodą właściciela.
+- [ ] Na żywo: właścicielka dodaje blok w poradniku (dodaje się ukryty → zaznaczyć nagłówki → „Zapisz sekcję" → włączyć widoczność); sprawdzić odnośniki na komputerze i telefonie oraz „Wstecz" po kliknięciu pozycji spisu i przejściu na inną stronę.
+
 **Odroczone (follow-upy):**
+
+- Blok produktów, który przy wyświetlaniu nie ma żadnego produktu (wszystkie ukryte, pusta kolekcja/kategoria albo chwilowy błąd zapytania), nie renderuje się, a jego nagłówek dalej może być w spisie — martwy odnośnik. Projekt naprawy z recenzji: `getBlockProducts` w `cache()` per request, przy obecnym bloku spisu najpierw rozwiązać produkty i wyrzucić puste bloki z wejścia `collectHeadings`.
+- Klucze pozycyjne (`:b<n>`): mocniejsza ochrona niż notka — zapisywać przy kluczu tekst nagłówka i oznaczać w formularzu „nagłówek się zmienił".
+- `e2e/spis-tresci-kotwice.spec.ts` jest przypięty do dzisiejszej treści poradnika (m.in. do zdublowanego nagłówka „Narożnik L czy U…") — zmieni się, gdy właścicielka uporządkuje artykuł.
+- Nazwane encje spoza listy (np. `&ndash;`) pokazałyby się dosłownie — TipTap ich nie wstawia, więc tylko przy treści wklejonej skryptem.
