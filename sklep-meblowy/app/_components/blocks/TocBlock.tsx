@@ -9,10 +9,10 @@ export default function TocBlock({
 }) {
   if (entries.length === 0) return null;
   return (
-    <section className="max-w-3xl mx-auto px-6 py-10">
+    <section className="article-flow max-w-5xl mx-auto px-6 py-10">
       <nav
         aria-label={heading ?? "Spis treści"}
-        className="rounded-2xl border border-[var(--border)] px-6 py-5"
+        className="my-4 rounded-2xl border border-[var(--border)] px-6 py-5"
       >
         {heading && (
           <p className="font-display text-xl font-bold text-[var(--fg)] mb-3">{heading}</p>

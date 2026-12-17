@@ -11,7 +11,7 @@ export default function TextBlock({
 }) {
   if (!content.body) return null;
   return (
-    <section className="max-w-3xl mx-auto px-6 py-16">
+    <section className="article-flow max-w-5xl mx-auto px-6 py-16">
       <div
         className="rich-text text-[var(--fg)]"
         dangerouslySetInnerHTML={{

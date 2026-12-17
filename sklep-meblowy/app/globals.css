@@ -271,6 +271,11 @@ body {
 .product-description img,
 .rich-text img { max-width: 100%; height: auto; border-radius: 8px; margin: 1rem 0; }
 
+/* Sąsiednie bloki „Tekst"/„Spis treści" czytają się jak jeden artykuł: bez
+   odstępu sekcji między nimi, oddech dają marginesy akapitów i nagłówków. */
+.article-flow + .article-flow { padding-top: 0; }
+.article-flow:has(+ .article-flow) { padding-bottom: 0; }
+
 /* Placeholder dla pustego edytora TipTap (RichTextEditor) — dotyczy tylko
    edytora w adminie (klasa product-description), nie renderu treści. */
 .product-description p.is-editor-empty:first-child::before {
