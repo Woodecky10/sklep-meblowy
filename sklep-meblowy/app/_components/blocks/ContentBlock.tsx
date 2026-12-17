@@ -29,5 +29,9 @@ export default function ContentBlock({
       return <ReviewsBlock content={block.content} />;
     case "text":
       return <TextBlock content={block.content} />;
+    case "toc":
+      // Wyświetlanie spisu dochodzi w Task 3; gałąź potrzebna, bo switch
+      // po unii musi być wyczerpujący.
+      return null;
   }
 }

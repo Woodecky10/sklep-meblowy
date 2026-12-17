@@ -11,7 +11,7 @@
 import type { LocalizedContentBlock } from "./blocks";
 import { slugifyTitle } from "./pages";
 
-export const TOC_KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:(?:h|b\d+)$/i;
+export const TOC_KEY_RE = /^[0-9a-f-]{36}:(h|b\d{1,3})$/;
 
 export type TocHeading = {
   key: string;

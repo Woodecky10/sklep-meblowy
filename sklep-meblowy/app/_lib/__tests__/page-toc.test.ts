@@ -85,6 +85,10 @@ describe("collectHeadings", () => {
     }));
     expect(collectHeadings(blocks).map((h) => h.anchor)).toEqual(["sekcja", "sekcja-2"]);
   });
+  it("blok toc nie jest źródłem nagłówków", () => {
+    const toc: LocalizedContentBlock = { id: U5, visible: true, type: "toc", content: { heading: "Spis treści", items: [] } };
+    expect(collectHeadings([toc]).length).toBe(0);
+  });
 });
 
 describe("blockAnchors", () => {

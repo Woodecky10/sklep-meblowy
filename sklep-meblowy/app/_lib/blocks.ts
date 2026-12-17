@@ -13,6 +13,7 @@ import type { Locale } from "./i18n";
 import { pl } from "./dictionaries/pl";
 import { de } from "./dictionaries/de";
 import { sanitizeRichHtml } from "./product-html";
+import { TOC_KEY_RE } from "./page-toc";
 
 export const SYSTEM_BLOCK_TYPES = [
   "hero",
@@ -32,6 +33,7 @@ export const CONTENT_BLOCK_TYPES = [
   "faq",
   "reviews",
   "text",
+  "toc",
 ] as const;
 export type ContentBlockType = (typeof CONTENT_BLOCK_TYPES)[number];
 
@@ -91,6 +93,11 @@ export const CONTENT_BLOCK_DEFS: Record<
     name: "Tekst",
     description: "Sformatowany tekst (nagłówki, listy, pogrubienie, link, wyrównanie).",
     defaultContent: () => ({ body: "" }),
+  },
+  toc: {
+    name: "Spis treści",
+    description: "Lista odnośników do wybranych nagłówków tej strony — klik przewija do sekcji.",
+    defaultContent: () => ({ heading: "Spis treści", items: [] }),
   },
 };
 
@@ -185,6 +192,10 @@ export type LocalizedReviewsContent = {
 export type LocalizedTextContent = {
   body: string | null;
 };
+export type LocalizedTocContent = {
+  heading: string | null;
+  items: string[];
+};
 export type LocalizedSystemBlock = {
   id: string;
   visible: boolean;
@@ -199,6 +210,7 @@ export type LocalizedContentBlock = { id: string; visible: boolean } & (
   | { type: "faq"; content: LocalizedFaqContent }
   | { type: "reviews"; content: LocalizedReviewsContent }
   | { type: "text"; content: LocalizedTextContent }
+  | { type: "toc"; content: LocalizedTocContent }
 );
 export type LocalizedBlock = LocalizedSystemBlock | LocalizedContentBlock;
 
@@ -330,6 +342,12 @@ export function localizeBlock(row: PageBlockRow, locale: Locale): LocalizedBlock
         content: { body: bodyRaw ? sanitizeRichHtml(bodyRaw) : null },
       };
     }
+    case "toc": {
+      const items = (Array.isArray(c.items) ? c.items : []).filter(
+        (x): x is string => typeof x === "string" && TOC_KEY_RE.test(x)
+      );
+      return { ...base, type: "toc", content: { heading: pickLoc(c, "heading", locale), items } };
+    }
     default:
       return null; // nieznany typ — fail-open (kompatybilność w przód)
   }
@@ -349,6 +367,7 @@ const MAX_RICH = 20000; // HTML pól WYSIWYG (text.body, banner.body)
 const MAX_IMAGES = 24;
 const MAX_ITEMS = 20;
 const MAX_PRODUCTS = 12;
+const MAX_TOC_ITEMS = 100;
 
 function cleanStr(v: unknown, max: number): string | undefined {
   if (typeof v !== "string") return undefined;
@@ -514,6 +533,19 @@ export function validateBlockContent(
         ok: true,
         content: { body, ...(bodyDe ? { body_de: bodyDe } : {}) },
       };
+    }
+    case "toc": {
+      const items = [
+        ...new Set(
+          (Array.isArray(o.items) ? o.items : []).filter(
+            (x): x is string => typeof x === "string" && TOC_KEY_RE.test(x)
+          )
+        ),
+      ];
+      if (items.length > MAX_TOC_ITEMS) {
+        return { ok: false, error: `Maksymalnie ${MAX_TOC_ITEMS} pozycji w spisie` };
+      }
+      return { ok: true, content: { ...locPair(o, "heading", MAX_SHORT), items } };
     }
   }
 }

@@ -368,3 +368,26 @@ describe("blok text", () => {
     }
   });
 });
+
+describe("blok toc", () => {
+  const K1 = "11111111-1111-1111-1111-111111111111:h";
+  const K2 = "22222222-2222-2222-2222-222222222222:b0";
+  it("localizeBlock: tytuł per język, tylko poprawne klucze", () => {
+    const r = { id: "t", page_id: "p", block_type: "toc", sort_order: 0, visible: true,
+      content: { heading: "Spis treści", heading_de: "Inhalt", items: [K1, "zly", 7, K2] } };
+    expect(localizeBlock(r, "pl")).toEqual({ id: "t", visible: true, type: "toc", content: { heading: "Spis treści", items: [K1, K2] } });
+    expect((localizeBlock(r, "de") as { content: { heading: string } }).content.heading).toBe("Inhalt");
+  });
+  it("validateBlockContent: przycina tytuł, odrzuca złe klucze i duplikaty", () => {
+    expect(validateBlockContent("toc", { heading: " Spis ", items: [K1, K1, "x", K2] }))
+      .toEqual({ ok: true, content: { heading: "Spis", items: [K1, K2] } });
+  });
+  it("validateBlockContent: pusta lista dozwolona", () => {
+    expect(validateBlockContent("toc", { heading: "Spis treści", items: [] }))
+      .toEqual({ ok: true, content: { heading: "Spis treści", items: [] } });
+  });
+  it("validateBlockContent: ponad 100 pozycji → błąd", () => {
+    const many = Array.from({ length: 101 }, (_, i) => `11111111-1111-1111-1111-111111111111:b${i}`);
+    expect(validateBlockContent("toc", { heading: "S", items: many })).toEqual({ ok: false, error: "Maksymalnie 100 pozycji w spisie" });
+  });
+});
