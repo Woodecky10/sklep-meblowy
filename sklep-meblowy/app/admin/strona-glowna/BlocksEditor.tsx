@@ -21,6 +21,7 @@ import {
   cs,
 } from "./BlockForms";
 import { TocForm } from "./TocForm";
+import { ArticlesForm } from "./ArticlesForm";
 import TrustItemsEditor from "./TrustItemsEditor";
 import SiteTextsCard from "./SiteTextsCard";
 import TopBarSettingsCard from "./TopBarSettingsCard";
@@ -355,6 +356,9 @@ export default function BlocksEditor({
                   )}
                   {contentMeta && b.block_type === "toc" && (
                     <TocForm block={b} onResult={handleResult} siblings={blocks} />
+                  )}
+                  {contentMeta && b.block_type === "articles" && (
+                    <ArticlesForm block={b} onResult={handleResult} />
                   )}
                 </>
               )}
