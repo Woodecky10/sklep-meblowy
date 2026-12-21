@@ -31,6 +31,24 @@ describe("collectFeatureFacets", () => {
     ]);
   });
 
+  it("Producent jest filtrem: ostatnia grupa, wartości z produktów, etykieta DE „Hersteller”", () => {
+    const out = collectFeatureFacets(
+      rows(
+        [{ key: "Producent", value: "Meble Kowalski" }],
+        [{ key: "producent ", value: "Fabryka XYZ" }],
+        [{ key: "Wysokość nóżek", value: "15 cm" }]
+      )
+    );
+    expect(out.map((g) => g.name)).toEqual(["Wysokość nóżek", "Producent"]);
+    expect(out[1]).toEqual({
+      slug: "producent",
+      name: "Producent",
+      values: ["Fabryka XYZ", "Meble Kowalski"],
+    });
+    expect(localizeFeatureFacets(out, "de")[1].label).toBe("Hersteller");
+    expect(localizeFeatureFacets(out, "pl")[1].label).toBe("Producent");
+  });
+
   it("dopasowuje klucz case-insensitive po trim, nazwa grupy = kanoniczna", () => {
     const out = collectFeatureFacets(
       rows([{ key: "  POJEMNIK NA POŚCIEL ", value: "Tak" }])
