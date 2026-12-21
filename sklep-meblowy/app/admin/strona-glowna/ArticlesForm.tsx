@@ -3,7 +3,7 @@
 // Formularz bloku „Kafelki artykułów": lista kafelków (zdjęcie, tytuł, krótki
 // opis, link). Walidację i przycinanie robi serwer (validateBlockContent).
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { updateContentBlock } from "./actions";
 import { useImageUpload } from "@/app/admin/produkty/[id]/useImageUpload";
@@ -37,6 +37,7 @@ function TileImage({
     onUploaded: (urls) => {
       if (urls[0]) onChange(urls[0]);
     },
+    successHint: 'Kliknij „Zapisz sekcję”, żeby utrwalić.',
     onToast: (t) => {
       if (!t) return;
       onResult(t.type === "error" ? { ok: false, error: t.message } : { ok: true, message: t.message });
@@ -91,6 +92,13 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
     })
   );
   const [saving, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Guard niezapisanych zmian słucha tylko zdarzeń input/change — przesuwanie,
+  // usuwanie, dodawanie i upload zdjęcia zgłaszamy mu sztucznym zdarzeniem.
+  function markDirty() {
+    formRef.current?.dispatchEvent(new Event("input", { bubbles: true }));
+  }
 
   // Po kluczu, nie po indeksie: spóźniony wynik uploadu trafia do kafelka,
   // który go zaczął (albo przepada, jeśli kafelek usunięto).
@@ -106,6 +114,7 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
       [next[i], next[t]] = [next[t], next[i]];
       return next;
     });
+    markDirty();
   }
 
   function submit(e: React.FormEvent) {
@@ -127,7 +136,7 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
     "w-7 h-7 flex items-center justify-center rounded-full border border-[var(--border)] text-xs hover:border-[var(--color-gold)] disabled:opacity-30 disabled:hover:border-[var(--border)]";
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Nagłówek (opcjonalnie)">
           <input value={heading} onChange={(e) => setHeading(e.target.value)} maxLength={200} className={inputCls} />
@@ -140,13 +149,16 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
       {items.map((item, i) => (
         <div key={item.key} className="border border-[var(--border)] rounded-xl p-4 flex gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+            <p className="sm:col-span-2 text-xs font-sans uppercase tracking-widest text-[var(--muted)]">
+              Kafelek {i + 1}
+            </p>
             <Field label="Tytuł" required>
               <input value={item.title} onChange={(e) => setItem(item.key, { title: e.target.value })} maxLength={200} className={inputCls} />
             </Field>
             <Field label="Tytuł (DE)">
               <input value={item.title_de} onChange={(e) => setItem(item.key, { title_de: e.target.value })} maxLength={200} className={inputCls} />
             </Field>
-            <Field label="Krótki opis">
+            <Field label="Krótki opis" hint="Na stronie widać ok. 3 linijki.">
               <textarea value={item.excerpt} onChange={(e) => setItem(item.key, { excerpt: e.target.value })} rows={3} maxLength={300} className={inputCls} />
             </Field>
             <Field label="Krótki opis (DE)">
@@ -162,7 +174,11 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
               />
             </Field>
             <Field label="Zdjęcie" composite>
-              <TileImage imageUrl={item.image_url} onChange={(url) => setItem(item.key, { image_url: url })} onResult={onResult} />
+              <TileImage imageUrl={item.image_url} onChange={(url) => {
+                  setItem(item.key, { image_url: url });
+                  markDirty();
+                }}
+                onResult={onResult} />
             </Field>
           </div>
           <div className="flex flex-col gap-1.5 self-start shrink-0">
@@ -174,7 +190,10 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
             </button>
             <button
               type="button"
-              onClick={() => setItems((prev) => prev.filter((_, xi) => xi !== i))}
+              onClick={() => {
+                setItems((prev) => prev.filter((_, xi) => xi !== i));
+                markDirty();
+              }}
               aria-label={`Usuń kafelek ${i + 1}`}
               className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-red-100 dark:hover:bg-red-950 text-red-600"
             >
@@ -187,12 +206,13 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
       <button
         type="button"
         disabled={items.length >= MAX_TILES}
-        onClick={() =>
+        onClick={() => {
           setItems((prev) => [
             ...prev,
             { key: nextKey++, title: "", title_de: "", excerpt: "", excerpt_de: "", image_url: "", href: "" },
-          ])
-        }
+          ]);
+          markDirty();
+        }}
         className="self-start px-4 py-2 text-xs font-sans uppercase tracking-widest border border-[var(--color-gold)] text-[var(--color-gold)] rounded-full hover:bg-[var(--color-gold)] hover:text-[var(--bg)] transition-colors disabled:opacity-40"
       >
         + Dodaj kafelek
