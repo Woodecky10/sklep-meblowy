@@ -240,6 +240,7 @@ export const de: DeepPartial<PlShape> = {
     bundlePriceFrom: "Set-Preis: ab",
   },
   common: {
+    readMore: "Weiterlesen",
     loading: "Wird geladen…",
     filter: "Filtern",
     sort: "Sortieren",

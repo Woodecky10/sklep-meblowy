@@ -1,3 +1,4 @@
+import ArticlesBlock from "./ArticlesBlock";
 import BannerBlock from "./BannerBlock";
 import GalleryBlock from "./GalleryBlock";
 import ProductsBlock from "./ProductsBlock";
@@ -40,6 +41,8 @@ export default function ContentBlock({
       return <FaqBlock content={block.content} headingId={anchors.heading} />;
     case "reviews":
       return <ReviewsBlock content={block.content} headingId={anchors.heading} />;
+    case "articles":
+      return <ArticlesBlock content={block.content} locale={locale} headingId={anchors.heading} />;
     case "text":
       return <TextBlock content={block.content} bodyHeadingIds={anchors.body} />;
     case "toc":
