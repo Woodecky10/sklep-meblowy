@@ -10,6 +10,7 @@ import {
   localizeBlock,
   validateBlockContent,
   type PageBlockRow,
+  type ArticleTile,
 } from "@/app/_lib/blocks";
 
 const row = (over: Partial<PageBlockRow>): PageBlockRow => ({
@@ -389,5 +390,52 @@ describe("blok toc", () => {
   it("validateBlockContent: ponad 100 pozycji → błąd", () => {
     const many = Array.from({ length: 101 }, (_, i) => `11111111-1111-1111-1111-111111111111:b${i}`);
     expect(validateBlockContent("toc", { heading: "S", items: many })).toEqual({ ok: false, error: "Maksymalnie 100 pozycji w spisie" });
+  });
+});
+
+describe("blok articles", () => {
+  const row = (content: Record<string, unknown>) =>
+    ({ id: "a", page_id: "p", block_type: "articles", sort_order: 0, visible: true, content });
+  it("rejestr: typ i nazwa w galerii", () => {
+    expect(isContentBlockType("articles")).toBe(true);
+    expect(CONTENT_BLOCK_DEFS.articles.name).toBe("Kafelki artykułów");
+    expect(CONTENT_BLOCK_DEFS.articles.defaultContent()).toEqual({ heading: "", items: [] });
+  });
+  it("localizeBlock: DE z fallbackiem PL, pomija kafelki bez tytułu, linku albo z niebezpiecznym linkiem", () => {
+    const r = row({ heading: "Blog", items: [
+      { title: "A", title_de: "A-de", excerpt: "opis", href: "/a", image_url: "https://x/1.jpg" },
+      { title: "B", href: "https://zew.pl/b" },
+      { title: "bez linku" },
+      { href: "/bez-tytulu" },
+      { title: "zly", href: "javascript:alert(1)" },
+    ] });
+    expect(localizeBlock(r, "pl")).toEqual({ id: "a", visible: true, type: "articles", content: { heading: "Blog", items: [
+      { title: "A", excerpt: "opis", image_url: "https://x/1.jpg", href: "/a" },
+      { title: "B", excerpt: null, image_url: null, href: "https://zew.pl/b" },
+    ] } });
+    expect((localizeBlock(r, "de") as { content: { items: ArticleTile[] } }).content.items[0].title).toBe("A-de");
+  });
+  it("validateBlockContent: przycina, pomija całkiem puste kafelki, zapisuje tylko istniejące pola", () => {
+    expect(validateBlockContent("articles", { heading: " Blog ", items: [
+      { title: " A ", title_de: "", excerpt: " opis ", excerpt_de: "", image_url: "", href: " /a " },
+      { title: "", title_de: "", excerpt: "", excerpt_de: "", image_url: "", href: "" },
+    ] })).toEqual({ ok: true, content: { heading: "Blog", items: [{ title: "A", excerpt: "opis", href: "/a" }] } });
+  });
+  it("validateBlockContent: błędy z numerem kafelka", () => {
+    expect(validateBlockContent("articles", { items: [{ title: "A", href: "/a" }, { title: "B", href: "" }] }))
+      .toEqual({ ok: false, error: "Kafelek 2: brakuje linku" });
+    expect(validateBlockContent("articles", { items: [{ title: "", href: "/a" }] }))
+      .toEqual({ ok: false, error: "Kafelek 1: brakuje tytułu" });
+    expect(validateBlockContent("articles", { items: [{ title: "A", href: "www.x.pl" }] }))
+      .toEqual({ ok: false, error: "Kafelek 1: link musi zaczynać się od / albo https://" });
+    expect(validateBlockContent("articles", { items: [{ title: "A", href: "/a", image_url: "ftp://x" }] }))
+      .toEqual({ ok: false, error: "Kafelek 1: adres zdjęcia musi zaczynać się od / albo https://" });
+  });
+  it("validateBlockContent: 0 kafelków i ponad 20 → błąd; opis obcięty do 300", () => {
+    expect(validateBlockContent("articles", { items: [] })).toEqual({ ok: false, error: "Dodaj przynajmniej jeden kafelek" });
+    const many = Array.from({ length: 21 }, (_, i) => ({ title: `T${i}`, href: `/t${i}` }));
+    expect(validateBlockContent("articles", { items: many })).toEqual({ ok: false, error: "Maksymalnie 20 kafelków" });
+    const r = validateBlockContent("articles", { items: [{ title: "A", href: "/a", excerpt: "x".repeat(400) }] });
+    expect(r.ok && (r.content.items as { excerpt: string }[])[0].excerpt.length).toBe(300);
   });
 });

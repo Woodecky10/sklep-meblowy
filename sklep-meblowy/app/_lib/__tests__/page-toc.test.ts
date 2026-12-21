@@ -85,6 +85,13 @@ describe("collectHeadings", () => {
     }));
     expect(collectHeadings(blocks).map((h) => h.anchor)).toEqual(["sekcja", "sekcja-2"]);
   });
+  it("blok articles: nagłówek bloku jest pozycją, bez nagłówka brak", () => {
+    const mk = (heading: string | null): LocalizedContentBlock => ({
+      id: U1, visible: true, type: "articles", content: { heading, items: [] },
+    });
+    expect(collectHeadings([mk("Nasze porady")]).map((h) => [h.key, h.text, h.level])).toEqual([[`${U1}:h`, "Nasze porady", 2]]);
+    expect(collectHeadings([mk(null)])).toEqual([]);
+  });
   it("blok toc nie jest źródłem nagłówków", () => {
     const toc: LocalizedContentBlock = { id: U5, visible: true, type: "toc", content: { heading: "Spis treści", items: [] } };
     expect(collectHeadings([toc]).length).toBe(0);

@@ -235,6 +235,7 @@ export type PlShape = {
     bundlePriceFrom: string;
   };
   common: {
+    readMore: string;
     loading: string;
     filter: string;
     sort: string;
@@ -702,6 +703,7 @@ export const pl = {
     bundlePriceFrom: "Cena zestawu: od",
   },
   common: {
+    readMore: "Czytaj dalej",
     loading: "Ładowanie…",
     filter: "Filtruj",
     sort: "Sortuj",

@@ -34,6 +34,7 @@ export const CONTENT_BLOCK_TYPES = [
   "reviews",
   "text",
   "toc",
+  "articles",
 ] as const;
 export type ContentBlockType = (typeof CONTENT_BLOCK_TYPES)[number];
 
@@ -98,6 +99,11 @@ export const CONTENT_BLOCK_DEFS: Record<
     name: "Spis treści",
     description: "Lista odnośników do wybranych nagłówków tej strony — klik przewija do sekcji.",
     defaultContent: () => ({ heading: "Spis treści", items: [] }),
+  },
+  articles: {
+    name: "Kafelki artykułów",
+    description: "Siatka kafelków z linkami do artykułów: zdjęcie, tytuł i krótki opis.",
+    defaultContent: () => ({ heading: "", items: [] }),
   },
 };
 
@@ -196,6 +202,16 @@ export type LocalizedTocContent = {
   heading: string | null;
   items: string[];
 };
+export type ArticleTile = {
+  title: string;
+  excerpt: string | null;
+  image_url: string | null;
+  href: string;
+};
+export type LocalizedArticlesContent = {
+  heading: string | null;
+  items: ArticleTile[];
+};
 export type LocalizedSystemBlock = {
   id: string;
   visible: boolean;
@@ -211,6 +227,7 @@ export type LocalizedContentBlock = { id: string; visible: boolean } & (
   | { type: "reviews"; content: LocalizedReviewsContent }
   | { type: "text"; content: LocalizedTextContent }
   | { type: "toc"; content: LocalizedTocContent }
+  | { type: "articles"; content: LocalizedArticlesContent }
 );
 export type LocalizedBlock = LocalizedSystemBlock | LocalizedContentBlock;
 
@@ -348,6 +365,19 @@ export function localizeBlock(row: PageBlockRow, locale: Locale): LocalizedBlock
       );
       return { ...base, type: "toc", content: { heading: pickLoc(c, "heading", locale), items } };
     }
+    case "articles": {
+      const items = (Array.isArray(c.items) ? c.items : [])
+        .map((it): ArticleTile | null => {
+          if (typeof it !== "object" || it === null) return null;
+          const o = it as Record<string, unknown>;
+          const title = pickLoc(o, "title", locale);
+          const href = s(o.href);
+          if (!title || !href || !isSafeHref(href)) return null;
+          return { title, excerpt: pickLoc(o, "excerpt", locale), image_url: s(o.image_url), href };
+        })
+        .filter((x): x is ArticleTile => x !== null);
+      return { ...base, type: "articles", content: { heading: pickLoc(c, "heading", locale), items } };
+    }
     default:
       return null; // nieznany typ — fail-open (kompatybilność w przód)
   }
@@ -366,6 +396,7 @@ const MAX_LONG = 2000;   // body, odpowiedzi, cytaty
 const MAX_RICH = 20000; // HTML pól WYSIWYG (text.body, banner.body)
 const MAX_IMAGES = 24;
 const MAX_ITEMS = 20;
+const MAX_EXCERPT = 300; // krótki opis kafelka artykułu
 const MAX_PRODUCTS = 12;
 const MAX_TOC_ITEMS = 100;
 
@@ -545,6 +576,35 @@ export function validateBlockContent(
       if (items.length > MAX_TOC_ITEMS) {
         return { ok: false, error: `Maksymalnie ${MAX_TOC_ITEMS} pozycji w spisie` };
       }
+      return { ok: true, content: { ...locPair(o, "heading", MAX_SHORT), items } };
+    }
+    case "articles": {
+      const rawItems = Array.isArray(o.items) ? o.items : [];
+      const items: Record<string, string>[] = [];
+      for (let i = 0; i < rawItems.length; i++) {
+        const it = rawItems[i];
+        if (typeof it !== "object" || it === null) continue;
+        const io = it as Record<string, unknown>;
+        const title = locPair(io, "title", MAX_SHORT);
+        const excerpt = locPair(io, "excerpt", MAX_EXCERPT);
+        const imageUrl = cleanStr(io.image_url, 1000);
+        const href = cleanStr(io.href, 500);
+        if (!title.title && !title.title_de && !excerpt.excerpt && !excerpt.excerpt_de && !imageUrl && !href) {
+          continue; // całkiem pusty kafelek
+        }
+        const n = i + 1;
+        if (!title.title) return { ok: false, error: `Kafelek ${n}: brakuje tytułu` };
+        if (!href) return { ok: false, error: `Kafelek ${n}: brakuje linku` };
+        if (!isSafeHref(href)) {
+          return { ok: false, error: `Kafelek ${n}: link musi zaczynać się od / albo https://` };
+        }
+        if (imageUrl && !isSafeHref(imageUrl)) {
+          return { ok: false, error: `Kafelek ${n}: adres zdjęcia musi zaczynać się od / albo https://` };
+        }
+        items.push({ ...title, ...excerpt, ...(imageUrl ? { image_url: imageUrl } : {}), href });
+      }
+      if (items.length === 0) return { ok: false, error: "Dodaj przynajmniej jeden kafelek" };
+      if (items.length > MAX_ITEMS) return { ok: false, error: `Maksymalnie ${MAX_ITEMS} kafelków` };
       return { ok: true, content: { ...locPair(o, "heading", MAX_SHORT), items } };
     }
   }
