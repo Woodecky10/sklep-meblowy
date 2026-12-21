@@ -59,6 +59,7 @@ function blockHeadingAndBody(block: LocalizedContentBlock): { heading: string | 
     case "products":
     case "faq":
     case "reviews":
+    case "articles":
       return { heading: block.content.heading, body: null };
     default:
       return { heading: null, body: null };
