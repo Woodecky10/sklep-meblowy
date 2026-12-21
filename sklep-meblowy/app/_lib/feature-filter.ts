@@ -15,6 +15,7 @@ export const FILTERABLE_FEATURE_KEYS: string[] = [
   "Pojemnik na pościel",
   "Tył mebla tapicerowany",
   "Wysokość nóżek",
+  "Producent",
 ];
 
 export type FeatureFacetGroup = {

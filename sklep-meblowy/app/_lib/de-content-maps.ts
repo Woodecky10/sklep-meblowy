@@ -70,6 +70,7 @@ export const FEATURE_KEY_DE: Record<string, string> = {
   "Pojemnik na pościel": "Bettkasten",
   "Powierzchnia spania": "Liegefläche",
   Powłoka: "Bezug",
+  Producent: "Hersteller",
   "Rodzaj Łóżka": "Bettart",
   Styl: "Stil",
   "System Boxspring": "Boxspring-System",

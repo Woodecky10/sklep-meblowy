@@ -41,6 +41,7 @@ export const SEED_FEATURE_KEYS: string[] = [
   "Materac wbudowany",
   "Pojemnik na pościel",
   "Powierzchnia spania",
+  "Producent",
   "Szerokość dwójki",
   "Szerokość otomany",
   "Tył mebla tapicerowany",

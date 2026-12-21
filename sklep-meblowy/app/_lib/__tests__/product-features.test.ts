@@ -59,6 +59,7 @@ describe("collectFeatureKeySuggestions", () => {
     expect(out).toHaveLength(SEED_FEATURE_KEYS.length);
     expect(out).toEqual([...SEED_FEATURE_KEYS].sort((a, b) => a.localeCompare(b, "pl")));
     expect(out).toContain("Wysokość nóżek");
+    expect(out).toContain("Producent");
   });
 
   it("dokłada klucze z produktów i sortuje po polsku razem z seedem (ł między l i m)", () => {
