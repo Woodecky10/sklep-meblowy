@@ -92,8 +92,10 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
   );
   const [saving, startTransition] = useTransition();
 
-  function setItem(i: number, patch: Partial<Tile>) {
-    setItems((prev) => prev.map((x, xi) => (xi === i ? { ...x, ...patch } : x)));
+  // Po kluczu, nie po indeksie: spóźniony wynik uploadu trafia do kafelka,
+  // który go zaczął (albo przepada, jeśli kafelek usunięto).
+  function setItem(key: number, patch: Partial<Tile>) {
+    setItems((prev) => prev.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   }
 
   function move(i: number, delta: -1 | 1) {
@@ -139,28 +141,28 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
         <div key={item.key} className="border border-[var(--border)] rounded-xl p-4 flex gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
             <Field label="Tytuł" required>
-              <input value={item.title} onChange={(e) => setItem(i, { title: e.target.value })} maxLength={200} className={inputCls} />
+              <input value={item.title} onChange={(e) => setItem(item.key, { title: e.target.value })} maxLength={200} className={inputCls} />
             </Field>
             <Field label="Tytuł (DE)">
-              <input value={item.title_de} onChange={(e) => setItem(i, { title_de: e.target.value })} maxLength={200} className={inputCls} />
+              <input value={item.title_de} onChange={(e) => setItem(item.key, { title_de: e.target.value })} maxLength={200} className={inputCls} />
             </Field>
             <Field label="Krótki opis">
-              <textarea value={item.excerpt} onChange={(e) => setItem(i, { excerpt: e.target.value })} rows={3} maxLength={300} className={inputCls} />
+              <textarea value={item.excerpt} onChange={(e) => setItem(item.key, { excerpt: e.target.value })} rows={3} maxLength={300} className={inputCls} />
             </Field>
             <Field label="Krótki opis (DE)">
-              <textarea value={item.excerpt_de} onChange={(e) => setItem(i, { excerpt_de: e.target.value })} rows={3} maxLength={300} className={inputCls} />
+              <textarea value={item.excerpt_de} onChange={(e) => setItem(item.key, { excerpt_de: e.target.value })} rows={3} maxLength={300} className={inputCls} />
             </Field>
             <Field label="Link do artykułu" required>
               <input
                 value={item.href}
-                onChange={(e) => setItem(i, { href: e.target.value })}
+                onChange={(e) => setItem(item.key, { href: e.target.value })}
                 maxLength={500}
                 className={inputCls}
                 placeholder="np. /jak-wybrac-naroznik-do-salonu"
               />
             </Field>
             <Field label="Zdjęcie" composite>
-              <TileImage imageUrl={item.image_url} onChange={(url) => setItem(i, { image_url: url })} onResult={onResult} />
+              <TileImage imageUrl={item.image_url} onChange={(url) => setItem(item.key, { image_url: url })} onResult={onResult} />
             </Field>
           </div>
           <div className="flex flex-col gap-1.5 self-start shrink-0">
