@@ -159,4 +159,25 @@ W `page-toc.test.ts`: blok `articles` z `heading: "Nasze porady"` daje pozycję 
 
 ## STAN WYKONANIA
 
-(uzupełniane w trakcie)
+Stan na 2026-12-21, gałąź `feat/kafelki-artykulow` (subagent-driven).
+
+- **Task 1** — `3850199`, recenzja czysta.
+- **Task 2** — `4f1d106`, recenzja czysta.
+- **Task 3** — `6f364f4` + poprawka `648cc91` (zdjęcie wgrywane w trakcie przesuwania trafiało do sąsiedniego kafelka; teraz kafelek po stałym kluczu).
+- **Recenzja końcowa** — „gotowe po poprawkach”; jedna tura poprawek `fdc85a1`: widoczny „Kafelek N” w panelu (błędy serwera podają numer), ostrzeżenie o niezapisanych zmianach po przesunięciu/usunięciu/dodaniu/wgraniu zdjęcia, `alt=""`, tytuły kafelków `h2` bez nagłówka bloku, `sizes` z limitem 400px, podpowiedź „Na stronie widać ok. 3 linijki.”, strzałka `aria-hidden`, testy dociśnięte. Ponowna recenzja czysta.
+- **Task 4 krok 1** — vitest 152 pliki / 2253 testy, `tsc` czysty, lint 0 błędów (4 stare ostrzeżenia), `npm run build` OK. e2e `kafelki-artykulow-panel.spec.ts` na lokalnym buildzie 1/1 (przed `fdc85a1`, który nie dotyka okna dodawania).
+
+**Decyzje (rulings):**
+- R1: test nagłówka w Task 2 przez regex zamiast dokładnego stringu — plan wymagał i klas, i gołego `<h2>`.
+- R2: wykonawcy i recenzenci na Sonnecie (Haiku psuje polskie cudzysłowy w plikach CRLF).
+- R3: do tury poprawek po recenzji końcowej weszły też drobne uwagi (2–9), bo dotyczą tych samych plików i właścicielki.
+- R4: linki kafelków to zwykłe `<a>`, nie `next/link` — bez prefetchu do 20 podstron na każdym wejściu na `/blog` (historia limitu transferu Supabase). Koszt: pełne przeładowanie przy kliknięciu.
+
+**Niesprawdzone na żywo:** formularz w panelu w działaniu (dodawanie, przesuwanie, wgrywanie zdjęć, zapis) i wygląd siatki na prawdziwych danych — wymaga zapisu w bazie (próba na szkicu podstrony, Task 4 krok 3, za zgodą).
+
+**Follow-upy (świadomie odłożone):**
+- `isSafeHref` przepuszcza `//host` (wszystkie bloki); `localizeBlock` nie sprawdza `image_url` przy odczycie — lokalny `/x.jpg?query` wpisany SQL-em wywali `next/image` na produkcji.
+- Wspólny komponent wgrywania zdjęcia dla `BannerForm` i kafelków (dziś prawie kopia).
+- Ostrzeżenie o niezapisanych zmianach przy przesuwaniu/wgrywaniu brakuje też w innych formularzach bloków (`ReviewsForm`, `BannerForm`).
+- Brak podpowiedzi, czemu „+ Dodaj kafelek” jest wyłączony przy 20.
+- Przebudowa `/blog` (4 banery → kafelki) — praca właścicielki albo zapis na produkcji za osobną zgodą.
