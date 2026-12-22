@@ -90,11 +90,11 @@
   - 5 wiadomości z adresu w ostatniej godzinie → `ok: false`, brak insertu; 4 → zapis.
   - licznik rzuca → zapis przechodzi; błąd insertu → `ok: false` z e-mailem sklepu, brak powiadomienia.
 - [ ] **Step 3:** `npx vitest run app/_lib/__tests__/contact-form.test.ts app/_lib/__tests__/contact-action.test.ts` → FAIL, potem implementacja `contact-form.ts` i `actions.ts` → PASS. E-mail sklepu z `getContactInfo()`.
-- [ ] **Step 4: `ContactForm({ initialTopic }: { initialTopic: ContactTopic | null })`.** Klocki `Field` i `inputCls` z `Modal.tsx`, wysyłka przez `onSubmit` + `preventDefault` + `useTransition` (akcja w `action={}` w React 19 czyści pola także po błędzie). Pole `strona_www` ukryte poza ekranem, `tabIndex={-1}`, `aria-hidden`, `autoComplete="off"`. Błąd z `role="alert"`, sukces z `role="status"` w miejscu formularza. Numer zamówienia ma `required` tylko przy reklamacji. Teksty w słowniku pod `contactForm`; PL:
+- [ ] **Step 4: `ContactForm({ initialTopic, initialOrderNumber }: { initialTopic: ContactTopic | null; initialOrderNumber: string })`.** Klocki `Field` i `inputCls` z `Modal.tsx`, wysyłka przez `onSubmit` + `preventDefault` + `useTransition` (akcja w `action={}` w React 19 czyści pola także po błędzie). Pole `strona_www` ukryte poza ekranem, `tabIndex={-1}`, `aria-hidden`, `autoComplete="off"`. Błąd z `role="alert"`, sukces z `role="status"` w miejscu formularza. Numer zamówienia ma `required` tylko przy reklamacji. Teksty w słowniku pod `contactForm`; PL:
   - nagłówek „Napisz do nas”, przycisk „Wyślij wiadomość”, sukces „Dziękujemy! Wiadomość dotarła — odpowiemy na podany adres e-mail.”
   - podpowiedź przy reklamacji: „Masz konto w sklepie? Zgłoś problem w Moich zamówieniach — tam dodasz zdjęcia. Nie masz konta? Napisz tutaj, a o zdjęcia poprosimy mailem.” („Moich zamówieniach” linkuje do `/konto/zamowienia`).
   - pod przyciskiem: „Twoje dane wykorzystamy wyłącznie do odpowiedzi na tę wiadomość.”
-- [ ] **Step 5: Strona i linki.** `/kontakt` renderuje formularz pod kafelkami danych, w `<section id="formularz">`, temat z `searchParams.temat` przez `parseContactTopic`. `/zwroty`, krok 1 reklamacji: dopisek z linkiem „formularz kontaktowy” do `/kontakt?temat=reklamacja#formularz`. `OrderIssueModal`: nad przyciskami „Masz tylko pytanie? Napisz do nas” z linkiem do `/kontakt?temat=zamowienie#formularz`. Punkt „Reklamacja” na `/kontakt` też linkuje do formularza. Opis w `InquiriesList`: „Wiadomości z karty produktu i z formularza na stronie Kontakt. Zmień status po odpowiedzi, żeby śledzić, co już załatwione.”
+- [ ] **Step 5: Strona i linki.** `/kontakt` renderuje formularz pod kafelkami danych, w `<section id="formularz">`, temat z `searchParams.temat` przez `parseContactTopic`, numer z `searchParams.zamowienie` przez `parseOrderNumberParam(raw: unknown): string` (w `contact-form.ts`: same cyfry, 1–10 znaków, inaczej `""`; test: `"123"` → `"123"`, `"<b>"`, tablica i `undefined` → `""`). `/zwroty`, krok 1 reklamacji: dopisek z linkiem „formularz kontaktowy” do `/kontakt?temat=reklamacja#formularz`. `OrderIssueModal`: nad przyciskami „Masz tylko pytanie? Napisz do nas” z linkiem do `/kontakt?temat=zamowienie#formularz`. Punkt „Reklamacja” na `/kontakt` też linkuje do formularza. Opis w `InquiriesList`: „Wiadomości z karty produktu i z formularza na stronie Kontakt. Zmień status po odpowiedzi, żeby śledzić, co już załatwione.”
 - [ ] **Step 6: e2e bez wysyłki** (`page.route` przerywa każdy POST): `/kontakt?temat=reklamacja` ma wybraną Reklamację, wymagany numer i widoczną podpowiedź; po zmianie na „Inne” numer nie jest wymagany, a podpowiedź znika; pole-pułapka nie jest widoczne; `/zwroty` ma link do formularza. Sprawdź też szerokość 390 px bez poziomego przewijania.
 - [ ] **Step 7:** `npx vitest run`, `npx tsc --noEmit`, `npx eslint` na zmienionych plikach → czysto.
 - [ ] **Step 8: Commit** `feat(kontakt): formularz kontaktowy, także dla reklamacji bez konta`
@@ -119,9 +119,38 @@
 
 ---
 
-### Task 4: Sprawdzenie i wdrożenie (tylko kontroler)
+### Task 4: Wskazanie klientowi, gdzie złożyć reklamację
 
-- [ ] Pełne `npx vitest run`, `tsc`, `eslint`, build, e2e z Tasków 2 i 3; recenzja całej gałęzi.
+**Files:**
+- Create: `app/_lib/complaint-links.ts`
+- Modify: `app/_lib/mail/templates/OrderShipped.tsx`, `app/_lib/mail/templates/OrderConfirmation.tsx`, `app/_lib/mail/notify-order.ts`, `app/(legal)/zwroty/page.tsx`
+- Test: `app/_lib/__tests__/complaint-links.test.ts`, `app/_lib/__tests__/mail-complaint-info.test.ts`, `e2e/kontakt-formularz.spec.ts`
+
+**Interfaces:**
+- Consumes: parametry `temat` i `zamowienie` strony `/kontakt` oraz kotwica `#formularz` z Task 2.
+- Produces: `contactComplaintPath(orderNumber?: number): string` → `/kontakt?temat=reklamacja#formularz` lub `/kontakt?temat=reklamacja&zamowienie=123#formularz`. Użyj jej też w linkach do reklamacji dodanych w Task 2.
+
+- [ ] **Step 1: Testy (padają).**
+  - `contactComplaintPath()` i `contactComplaintPath(123)` jak wyżej.
+  - `OrderShipped` z kontem: html ma „Coś jest nie tak z zamówieniem?” i „Zgłoś problem” z href równym `orderUrl`. Bez konta: href zawiera `/kontakt?temat=reklamacja` i `zamowienie=123` (w html `&` jest zapisane jako `&amp;`), a `/konto/zamowienia/` nie występuje.
+  - `OrderConfirmation` (`placed` i `updated`, z kontem i bez): zdanie z linkiem do `/zwroty`, bez „Zgłoś problem”.
+  - `locale: "de"`: linki z przedrostkiem `/de`, teksty niemieckie.
+- [ ] **Step 2: Maile.** Nowe propsy: `OrderShipped` dostaje `complaintUrl: string`, `OrderConfirmation` dostaje `returnsUrl: string`; pełne adresy składa `notify-order.ts` z istniejących `base` i `prefix`. Teksty:
+  - wysyłka PL: „Coś jest nie tak z zamówieniem?”, przycisk „Zgłoś problem”; DE: „Stimmt etwas mit Ihrer Bestellung nicht?”, „Problem melden”.
+  - potwierdzenie PL: „Gdyby po dostawie coś było nie tak, sprawdź, jak zgłosić reklamację: Zwroty i reklamacje.”; DE: „Falls nach der Lieferung etwas nicht stimmt, erfahren Sie hier, wie Sie reklamieren: Rückgabe und Reklamation.” Linkiem jest nazwa strony.
+- [ ] **Step 3: `/zwroty`.** Zaraz pod nagłówkiem strony `<section id="reklamacja">` z nagłówkiem „Chcesz złożyć reklamację?” i dwoma kafelkami (styl kafelków z `/kontakt`, siatka `repeat(auto-fit, minmax(240px, 1fr))`):
+  - „Zamawiałem z konta”: „Wejdź w Moje zamówienia, wybierz zamówienie i kliknij „Zgłoś problem”. Możesz dodać zdjęcia.” → link „Moje zamówienia” do `/konto/zamowienia`.
+  - „Zamawiałem bez konta”: „Wypełnij formularz i podaj numer zamówienia z maila z potwierdzeniem. O zdjęcia poprosimy mailem.” → link „Wypełnij formularz” do `contactComplaintPath()`.
+  - Wersja DE tak samo. Reszta strony bez zmian.
+- [ ] **Step 4: e2e (bez wysyłki, bez logowania):** `/zwroty` ma oba kafelki, a „Wypełnij formularz” prowadzi do formularza z wybraną Reklamacją; `/kontakt?temat=reklamacja&zamowienie=123` ma wpisany numer 123. Szerokość 390 px bez poziomego przewijania.
+- [ ] **Step 5:** testy z kroku 1, pełne `npx vitest run`, `npx tsc --noEmit`, eslint → czysto.
+- [ ] **Step 6: Commit** `feat(reklamacje): klient z kontem i bez konta widzi, gdzie zgłosić problem`
+
+---
+
+### Task 5: Sprawdzenie i wdrożenie (tylko kontroler)
+
+- [ ] Pełne `npx vitest run`, `tsc`, `eslint`, build, e2e z Tasków 2–4; recenzja całej gałęzi.
 - [ ] Za zgodą Mikołaja: PR i merge (= wdrożenie na Vercelu).
 - [ ] Za zgodą Mikołaja: jedna próbna wiadomość z `/kontakt` na produkcji. Właścicielka potwierdza maila, wpis usuwamy z panelu.
 

@@ -27,6 +27,11 @@ Stan dziś:
 
 **3. Lupa na próbce tkaniny** na karcie produktu: duże zdjęcie, strzałki do kolejnych kolorów. Klik w próbkę nadal wybiera tkaninę.
 
+**4. Skąd klient wie, gdzie złożyć reklamację** (dopisane i zaakceptowane 2026-12-22)
+- **Mail „przekazane firmie transportowej”:** sekcja „Coś jest nie tak z zamówieniem?” z przyciskiem „Zgłoś problem”. Z konta otwiera zamówienie, bez konta formularz Kontakt z tematem „Reklamacja” i wpisanym numerem.
+- **Mail z potwierdzeniem zamówienia:** samo zdanie z linkiem do „Zwrotów i reklamacji”. „Zgłoś problem” w koncie pojawia się dopiero od statusu opłacone, więc przycisk tutaj prowadziłby donikąd.
+- **Strona „Zwroty i reklamacje”:** na górze dwa kafelki: „Zamawiałem z konta” i „Zamawiałem bez konta”.
+
 ## Poza zakresem
 
 Czat, WhatsApp, zdjęcia w formularzu kontaktowym, mail z potwierdzeniem do klienta, lupa przy opcjach innych niż tkanina.
