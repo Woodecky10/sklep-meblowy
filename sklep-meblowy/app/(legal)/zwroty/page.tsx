@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { COMPANY, formatFullAddress } from "@/app/_lib/company";
 import { getContactInfo } from "@/app/_lib/contact-server";
+import { localizeHref } from "@/app/_lib/i18n";
 import { getLocale } from "@/app/_lib/i18n-server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -64,6 +66,9 @@ export default async function ZwrotyPage() {
         complaintStep1Before: "Schreiben Sie an ",
         complaintStep1After:
           " – geben Sie die Bestellnummer, eine Beschreibung des Mangels und Ihre Erwartungen an (Reparatur, Austausch, Preisminderung).",
+        complaintFormBefore: "Alternativ können Sie unser ",
+        complaintFormLink: "Kontaktformular",
+        complaintFormAfter: " nutzen.",
         complaintStep2: "Fügen Sie nach Möglichkeit Fotos des Mangels bei.",
         complaintStep3Before: "Wir bearbeiten die Reklamation innerhalb von ",
         complaintStep3Strong: "14 Tagen",
@@ -131,6 +136,9 @@ Unterschrift (nur bei Übermittlung des Formulars in Papierform): ..............
         complaintStep1Before: "Napisz na ",
         complaintStep1After:
           " – podaj numer zamówienia, opis wady i swoje oczekiwania (naprawa, wymiana, obniżenie ceny).",
+        complaintFormBefore: "Możesz to też zrobić przez ",
+        complaintFormLink: "formularz kontaktowy",
+        complaintFormAfter: ".",
         complaintStep2: "Dołącz zdjęcia wady, jeżeli to możliwe.",
         complaintStep3Before: "Rozpatrzymy reklamację w terminie ",
         complaintStep3Strong: "14 dni",
@@ -212,7 +220,12 @@ Podpis (tylko jeżeli formularz jest przesyłany w wersji papierowej): .........
         <li>
           {c.complaintStep1Before}
           <strong>{contact.email}</strong>
-          {c.complaintStep1After}
+          {c.complaintStep1After}{" "}
+          {c.complaintFormBefore}
+          <Link href={localizeHref("/kontakt?temat=reklamacja#formularz", locale)}>
+            {c.complaintFormLink}
+          </Link>
+          {c.complaintFormAfter}
         </li>
         <li>{c.complaintStep2}</li>
         <li>
