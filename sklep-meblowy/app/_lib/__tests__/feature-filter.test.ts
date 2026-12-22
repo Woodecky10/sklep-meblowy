@@ -5,6 +5,7 @@ import {
   DEFAULT_FILTERABLE_FEATURE_KEYS,
   collectFeatureFacets,
   collectFeatureKeyStats,
+  hiddenFeatureParams,
   localizeFeatureFacets,
   normalizeFilterableKeys,
   productMatchesFeatureFilters,
@@ -148,6 +149,17 @@ describe("normalizeFilterableKeys", () => {
     expect(normalizeFilterableKeys(Array.from({ length: 40 }, (_, i) => `K${i}`))).toHaveLength(30);
     expect(normalizeFilterableKeys(["x".repeat(150)])[0]).toHaveLength(100);
   });
+  it("po obcięciu do 100 znaków ucina też spację na końcu", () => {
+    const out = normalizeFilterableKeys([" " + "x".repeat(99) + " y"]);
+    expect(out).toEqual(["x".repeat(99)]);
+    expect(out[0]).toBe(out[0].trimEnd());
+  });
+  it("dedupe po slugu URL (diakrytyki, ł→l) — pierwsza pisownia wygrywa", () => {
+    expect(normalizeFilterableKeys(["Wysokość nóżek", "Wysokosc nozek"])).toEqual(["Wysokość nóżek"]);
+  });
+  it("klucz bez slugu (same znaki specjalne) odpada", () => {
+    expect(normalizeFilterableKeys(["???", "Kolor"])).toEqual(["Kolor"]);
+  });
 });
 
 describe("resolveFilterableKeys", () => {
@@ -173,6 +185,25 @@ describe("validateFilterableKeys", () => {
   it("poprawna → znormalizowana lista", () => {
     expect(validateFilterableKeys(["Kolor", "kolor", " Producent "])).toEqual({ ok: true, keys: ["Kolor", "Producent"] });
   });
+  it("klucze o tym samym slugu URL → jeden (pierwsza pisownia)", () => {
+    expect(validateFilterableKeys(["Wysokość nóżek", "Wysokosc nozek"])).toEqual({ ok: true, keys: ["Wysokość nóżek"] });
+  });
+  it("sam klucz bez slugu → błąd pustej listy", () => {
+    expect(validateFilterableKeys(["???"])).toEqual({ ok: false, error: "Wybierz przynajmniej jeden parametr jako filtr" });
+  });
+});
+
+describe("hiddenFeatureParams", () => {
+  it("zwraca tylko cecha_* spoza podanych slugów, z rozbitymi wartościami", () => {
+    const sp = new URLSearchParams("cecha_producent=Meble+Kowalski|Inny&cecha_kolor=Szary&kategoria=sofy");
+    expect(hiddenFeatureParams(sp, ["kolor"])).toEqual([
+      { param: "cecha_producent", slug: "producent", values: ["Meble Kowalski", "Inny"] },
+    ]);
+  });
+  it("brak ukrytych / puste wartości / zły slug → []", () => {
+    const sp = new URLSearchParams("cecha_kolor=Szary&cecha_x=&cecha_Zły!=a");
+    expect(hiddenFeatureParams(sp, ["kolor"])).toEqual([]);
+  });
 });
 
 describe("collectFeatureKeyStats", () => {
@@ -189,6 +220,12 @@ describe("collectFeatureKeyStats", () => {
       { key: "Producent", products: 2, values: 2 },
       { key: "Kolor", products: 1, values: 1 },
     ]);
+  });
+  it("remis po produktach → kolejność alfabetyczna po polsku (ł po l)", () => {
+    const out = collectFeatureKeyStats(
+      rows([{ key: "Łączenie", value: "a" }, { key: "Lampa", value: "b" }])
+    );
+    expect(out.map((s) => s.key)).toEqual(["Lampa", "Łączenie"]);
   });
 });
 

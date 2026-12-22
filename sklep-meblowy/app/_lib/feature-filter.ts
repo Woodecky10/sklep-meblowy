@@ -85,8 +85,8 @@ export function collectFeatureFacets(
 }
 
 // Surowa wartość z bazy/formularza → czysta lista kluczy: trim, max 100
-// znaków, bez pustych i nie-stringów, dedupe po normalizeOptionName
-// (pierwsza pisownia wygrywa), max 30 pozycji.
+// znaków, bez pustych i nie-stringów, dedupe po slugu URL (optionParamSlug;
+// pierwsza pisownia wygrywa), max 30 pozycji.
 export function normalizeFilterableKeys(raw: unknown): string[] {
   return dedupeKeys(raw).slice(0, MAX_FILTERABLE_FEATURE_KEYS);
 }
@@ -99,9 +99,12 @@ function dedupeKeys(raw: unknown): string[] {
     if (typeof item !== "string") continue;
     const key = item.trim().slice(0, MAX_FEATURE_KEY_LENGTH).trim();
     if (!key) continue;
-    const norm = normalizeOptionName(key);
-    if (seen.has(norm)) continue;
-    seen.add(norm);
+    // Slug URL, nie sama nazwa: facet i dopasowanie produktów liczą się po
+    // optionParamSlug, więc „Wysokość nóżek” i „Wysokosc nozek” to jeden filtr.
+    // Pusty slug (same znaki specjalne) dałby param, który parser odrzuca.
+    const slug = optionParamSlug(key);
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
     out.push(key);
   }
   return out;
@@ -215,4 +218,18 @@ export function parseFeatureFilterParams(
     if (values.length > 0) out[slug] = values;
   }
   return out;
+}
+
+// Parametry cecha_* z URL-a, których slug NIE ma już sekcji w filtrach (np.
+// właścicielka usunęła filtr, a stary link zostaje). Serwer nadal nimi
+// zawęża listę, więc pasek filtrów musi je pokazać i pozwolić zdjąć.
+export function hiddenFeatureParams(
+  params: URLSearchParams,
+  facetSlugs: readonly string[]
+): { param: string; slug: string; values: string[] }[] {
+  const known = new Set(facetSlugs);
+  const parsed = parseFeatureFilterParams(Object.fromEntries(params.entries()));
+  return Object.entries(parsed)
+    .filter(([slug]) => !known.has(slug))
+    .map(([slug, values]) => ({ param: `${FEATURE_PARAM_PREFIX}${slug}`, slug, values }));
 }

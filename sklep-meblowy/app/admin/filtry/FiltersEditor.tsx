@@ -5,7 +5,7 @@ import {
   MAX_FILTERABLE_FEATURE_KEYS,
   type FeatureKeyStat,
 } from "@/app/_lib/feature-filter";
-import { normalizeOptionName } from "@/app/_lib/option-filter";
+import { optionParamSlug } from "@/app/_lib/option-filter";
 import { updateFilterableFeatureKeys } from "./actions";
 
 const LONG_LIST_THRESHOLD = 15;
@@ -31,9 +31,14 @@ export default function FiltersEditor({
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
 
-  const statByName = new Map(stats.map((s) => [normalizeOptionName(s.key), s]));
-  const chosen = new Set(keys.map(normalizeOptionName));
-  const rest = stats.filter((s) => !chosen.has(normalizeOptionName(s.key)));
+  // Po slugu URL (jak facety i dopasowanie w sklepie), nie po samej nazwie.
+  const statByName = new Map<string, FeatureKeyStat>();
+  for (const s of stats) {
+    const slug = optionParamSlug(s.key);
+    if (!statByName.has(slug)) statByName.set(slug, s);
+  }
+  const chosen = new Set(keys.map(optionParamSlug));
+  const rest = stats.filter((s) => !chosen.has(optionParamSlug(s.key)));
   const full = keys.length >= MAX_FILTERABLE_FEATURE_KEYS;
 
   // Zdarzenie „input” oznacza sekcję jako zmienioną dla UnsavedChangesGuard.
@@ -58,7 +63,7 @@ export default function FiltersEditor({
   }
 
   function add(key: string) {
-    if (full || chosen.has(normalizeOptionName(key))) return;
+    if (full || chosen.has(optionParamSlug(key))) return;
     setKeys([...keys, key]);
     setMsg(null);
     markDirty();
@@ -102,8 +107,16 @@ export default function FiltersEditor({
               >
                 <span className="w-6 text-sm text-[var(--muted)] text-right">{i + 1}</span>
                 <span className="flex-1 text-[var(--fg)]">{key}</span>
+                {(statByName.get(optionParamSlug(key))?.values ?? 0) > LONG_LIST_THRESHOLD && (
+                  <span
+                    className="text-xs text-amber-600"
+                    title="Ponad 15 różnych wartości — filtr będzie długą listą"
+                  >
+                    ⚠ długa lista
+                  </span>
+                )}
                 <span className="text-xs text-[var(--muted)]">
-                  {statText(statByName.get(normalizeOptionName(key)))}
+                  {statText(statByName.get(optionParamSlug(key)))}
                 </span>
                 <button
                   type="button"

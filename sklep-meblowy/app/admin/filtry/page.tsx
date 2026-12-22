@@ -11,7 +11,7 @@ export default async function AdminFiltryPage() {
   const supabase = await createAdminClient();
   const [settings, products] = await Promise.all([
     supabase.from("store_settings").select("filterable_feature_keys").eq("id", true).single(),
-    supabase.from("products").select("features"),
+    supabase.from("products").select("features").order("id"),
   ]);
 
   // Błąd = strona błędu, a nie domyślne: zapis nadpisałby nimi listę w bazie.
