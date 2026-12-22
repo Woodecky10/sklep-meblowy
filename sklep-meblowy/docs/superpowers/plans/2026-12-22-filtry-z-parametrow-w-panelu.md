@@ -355,4 +355,58 @@ git commit -m "feat(panel): ekran „Filtry w sklepie” — wybór parametrów 
 
 ## STAN WYKONANIA
 
-_(uzupełnia wykonawca: commity, decyzje, co niesprawdzone na żywo, follow-upy)_
+Stan na 2026-12-22. Wykonanie metodą subagent-driven: wykonawcy i recenzenci na Sonnecie, recenzja całości na Opusie.
+
+### Zrobione
+
+| Zadanie | Commit | Recenzja |
+|---|---|---|
+| Task 1: logika i plik migracji 89 | `e305a4e` | czysta |
+| Task 2: sklep czyta listę z bazy | `5adba3b` | czysta |
+| Task 3: ekran `/admin/filtry` | `94f3ff2` | czysta |
+| Poprawki po recenzji całości | `1c1478e` | ponowna recenzja: wszystkie poprawki przyjęte |
+
+Wynik: Vitest 2274 testy zielone, `tsc` i eslint czyste.
+
+Poprawki po recenzji całości:
+- **F1:** klucze deduplikowane po slugu z URL (`optionParamSlug`), a klucze z pustym slugiem odpadają. „Wysokość nóżek” i „Wysokosc nozek” nie dają już dwóch sekcji filtra.
+- **F2:** parametr `cecha_*` z usuniętego filtra pokazuje się w sklepie jako znacznik z krzyżykiem i liczy się do „Wyczyść (n)”. Logika siedzi w helperze `hiddenFeatureParams`.
+- **F3:** zapis wywołuje `updateTag(FACETS_CACHE_TAG)`, więc sklep pokazuje nowe filtry od razu, bez starej wersji przy pierwszym wejściu.
+- **F4:** „⚠ długa lista” pojawia się też przy wybranych parametrach.
+- **F5:** `.order("id")` w zapytaniu strony.
+- **F6:** test e2e nie zakłada konkretnego klucza.
+- **F7:** dwa dodatkowe testy.
+
+### Task 4: NIEZROBIONY
+
+Czeka na Mikołaja:
+- token Supabase w `.mcp.json` wygasł (401), potrzebny jest nowy;
+- potrzebna zgoda na migrację 89 na produkcji.
+
+Kolejność jest obowiązkowa:
+1. migracja 89 na produkcji;
+2. sprawdzenie w bazie, że kolumna zwraca 5 kluczy;
+3. build i e2e lokalnie;
+4. push, PR i merge.
+
+Kod bez kolumny w bazie powoduje, że `/sklep` traci wszystkie filtry i za każdym razem skanuje produkty bez cache. Podgląd na Vercelu też korzysta z bazy produkcyjnej.
+
+### Decyzje wykonawcze
+
+- **Zapis pustej listy jest blokowany** komunikatem „Wybierz przynajmniej jeden parametr jako filtr”. Pusta lista w bazie oznacza 5 filtrów domyślnych.
+- **Stare linki z usuniętym filtrem obsługuje klient** (F2, opcja A): znacznik w FilterBar, bez dodatkowego zapytania po stronie serwera.
+- **Grupowanie zostaje bez zmian:** `collectFeatureFacets` i `collectFeatureKeyStats` nadal grupują bez rozróżniania wielkości liter, a nie po slugu, żeby wygląd sklepu się nie zmienił.
+
+### Zostawione celowo (follow-upy)
+
+- Zapis w `FiltersEditor` nie ma `try/catch`, tak jak w pozostałych edytorach panelu. Jeśli poprawiać, to w całym panelu.
+- `.single()` przy braku wiersza `store_settings` rzuca błąd, więc w sklepie nie ma filtrów. Wiersz zakłada migracja 33.
+- Przyciski są aktywne w trakcie zapisu. Ochrona przed niezapisanymi zmianami działa poprawnie.
+- Pusta lista wybranych pokazuje się bez podpowiedzi. Zapis i tak zgłasza błąd.
+- Nieaktualne parametry `opcja_*` po odznaczeniu „Filtr w sklepie” mają ten sam problem co F2. To poza zakresem.
+
+### Niesprawdzone na żywo
+
+- ekran `/admin/filtry` z prawdziwymi danymi;
+- zapis listy;
+- odświeżenie sklepu po zapisie.
