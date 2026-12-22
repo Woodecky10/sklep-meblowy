@@ -4,6 +4,8 @@ export type MailPayload = {
   to: string;
   subject: string;
   html: string;
+  // Ma pierwszeństwo przed MAIL_REPLY_TO (np. adres klienta w mailu do sklepu).
+  replyTo?: string;
 };
 
 // Redakcja adresu do logów platformy: zostaje pierwszy znak lokalnej części
@@ -36,7 +38,7 @@ export async function sendMail(payload: MailPayload): Promise<boolean> {
     return false;
   }
 
-  const replyTo = process.env.MAIL_REPLY_TO;
+  const replyTo = payload.replyTo || process.env.MAIL_REPLY_TO;
 
   try {
     const { error } = await resend.emails.send({

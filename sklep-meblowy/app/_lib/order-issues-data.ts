@@ -14,21 +14,14 @@ type Row = OrderIssue & {
   item: { custom_name?: string | null; product: { name: string } | null } | null;
 };
 
-// Lista wszystkich zgłoszeń, najnowsze pierwsze, z kontekstem zamówienia + nazwą pozycji.
-export async function getAllOrderIssues(): Promise<AdminOrderIssue[]> {
-  const supabase = await createAdminClient();
-  const { data } = await supabase
-    .from("order_issues")
-    // `order_items(*)`, bo potrzebujemy też `custom_name` (migracja 82).
-    // Wymieniona z nazwy kolumna, której w bazie jeszcze nie ma, byłaby dla
-    // PostgREST błędem i wywaliłaby całą listę reklamacji; `*` jej po prostu
-    // nie zwraca.
-    .select(
-      `*, order:orders(order_number, status), item:order_items(*, product:products(name))`
-    )
-    .order("created_at", { ascending: false });
+// `order_items(*)`, bo potrzebujemy też `custom_name` (migracja 82).
+// Wymieniona z nazwy kolumna, której w bazie jeszcze nie ma, byłaby dla
+// PostgREST błędem i wywaliłaby całą listę reklamacji; `*` jej po prostu
+// nie zwraca.
+const ISSUE_SELECT = `*, order:orders(order_number, status), item:order_items(*, product:products(name))`;
 
-  return ((data ?? []) as unknown as Row[]).map((r) => ({
+function toAdminOrderIssue(r: Row): AdminOrderIssue {
+  return {
     id: r.id,
     order_id: r.order_id,
     order_item_id: r.order_item_id,
@@ -46,7 +39,30 @@ export async function getAllOrderIssues(): Promise<AdminOrderIssue[]> {
     // Pozycja spoza katalogu ma nazwę tylko w `custom_name` — bez tego panel
     // twierdziłby, że reklamacja konkretnej pozycji dotyczy całego zamówienia.
     item_name: r.item ? orderItemDisplayName(r.item, "") || null : null,
-  }));
+  };
+}
+
+// Lista wszystkich zgłoszeń, najnowsze pierwsze, z kontekstem zamówienia + nazwą pozycji.
+export async function getAllOrderIssues(): Promise<AdminOrderIssue[]> {
+  const supabase = await createAdminClient();
+  const { data } = await supabase
+    .from("order_issues")
+    .select(ISSUE_SELECT)
+    .order("created_at", { ascending: false });
+
+  return ((data ?? []) as unknown as Row[]).map(toAdminOrderIssue);
+}
+
+// Jedno zgłoszenie do maila. Rzuca przy błędzie bazy (łapie notify*).
+export async function getOrderIssueForMail(id: string): Promise<AdminOrderIssue | null> {
+  const supabase = await createAdminClient();
+  const { data, error } = await supabase
+    .from("order_issues")
+    .select(ISSUE_SELECT)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? toAdminOrderIssue(data as unknown as Row) : null;
 }
 
 // Liczba nowych zgłoszeń (badge w nawigacji admina).

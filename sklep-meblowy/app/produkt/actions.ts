@@ -1,9 +1,11 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { createAdminClient } from "@/app/_lib/supabase/server";
 import { getLocale } from "@/app/_lib/i18n-server";
 import { validateImageUpload } from "@/app/_lib/image-upload";
+import { notifyAdminInquiry } from "@/app/_lib/mail/customer-message-notify";
 import { REVIEW_PHOTO_DIR } from "@/app/_lib/reviews-photos";
 import { getReviewStatus } from "@/app/_lib/reviews";
 
@@ -50,18 +52,21 @@ export async function submitInquiry(
   }
 
   const supabase = await createAdminClient();
-  const { error } = await supabase.from("product_inquiries").insert({
+  const { data: inquiry, error } = await supabase.from("product_inquiries").insert({
     product_id: productId,
     product_name: productName,
     customer_name: customerName,
     customer_email: customerEmail,
     customer_phone: customerPhone || null,
     message,
-  } as never);
+  } as never).select("id").single();
 
   if (error) {
     return { ok: false, error: tr("Nie udało się wysłać zapytania — spróbuj później", "Die Anfrage konnte nicht gesendet werden — bitte versuchen Sie es später erneut") };
   }
+
+  // after(): mail do sklepu nie może opóźnić ani zepsuć odpowiedzi dla klienta.
+  after(() => notifyAdminInquiry((inquiry as { id: string }).id));
 
   return {
     ok: true,
