@@ -2,9 +2,11 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient, createAdminClient } from "@/app/_lib/supabase/server";
 import { getLocale } from "@/app/_lib/i18n-server";
 import { validateImageUpload } from "@/app/_lib/image-upload";
+import { notifyAdminOrderIssue } from "@/app/_lib/mail/customer-message-notify";
 import { validateOrderIssueInput, isOwnIssuePhotoUrl } from "@/app/_lib/order-issues";
 
 export type CancelOrderResult =
@@ -202,7 +204,7 @@ export async function submitOrderIssue(formData: FormData): Promise<SubmitOrderI
     .eq("id", user.id)
     .maybeSingle();
 
-  const { error } = await admin.from("order_issues").insert({
+  const { data: issue, error } = await admin.from("order_issues").insert({
     order_id: (order as { id: string }).id,
     order_item_id: v.value.orderItemId,
     category: v.value.category,
@@ -210,10 +212,13 @@ export async function submitOrderIssue(formData: FormData): Promise<SubmitOrderI
     photos: v.value.photos,
     customer_email: user.email ?? "",
     customer_name: (profile as { full_name: string | null } | null)?.full_name ?? null,
-  } as never);
+  } as never).select("id").single();
   if (error) {
     return { ok: false, error: tr("Nie udało się wysłać zgłoszenia — spróbuj później", "Die Meldung konnte nicht gesendet werden — bitte später erneut versuchen") };
   }
+
+  // after(): mail do sklepu nie może opóźnić ani zepsuć odpowiedzi dla klienta.
+  after(() => notifyAdminOrderIssue((issue as { id: string }).id));
 
   revalidatePath(`/konto/zamowienia/${orderId}`);
   return {

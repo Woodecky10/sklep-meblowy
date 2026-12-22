@@ -11,6 +11,7 @@ import {
 import { useClientLocale } from "@/app/_lib/useClientLocale";
 import { getDictionary } from "@/app/_lib/dictionaries";
 import { Field, Modal, ModalSuccess, inputCls, modalTriggerCls } from "@/app/_components/ui/Modal";
+import LocalizedLink from "@/app/_components/ui/LocalizedLink";
 
 // Modal "Zgłoś problem z zamówieniem" — przycisk + formularz (kategoria, pozycja,
 // opis, 1-5 zdjęć). Wzorzec jak InquiryModal. Wysyła przez submitOrderIssue.
@@ -159,6 +160,19 @@ export default function OrderIssueModal({
             {result && !result.ok && (
               <p className="text-sm text-red-600 dark:text-red-400">{result.error}</p>
             )}
+
+            <p className="text-sm text-[var(--muted)]">
+              {t.orderIssue.questionPrefix}{" "}
+              <LocalizedLink
+                href="/kontakt?temat=zamowienie#formularz"
+                // Nowa karta: w tej zostaje wpisane zgłoszenie i dodane zdjęcia.
+                target="_blank"
+                rel="noopener"
+                className="text-[var(--color-gold-text)] underline underline-offset-2"
+              >
+                {t.orderIssue.questionLink}
+              </LocalizedLink>
+            </p>
 
             <div className="flex gap-2 pt-2">
               <button

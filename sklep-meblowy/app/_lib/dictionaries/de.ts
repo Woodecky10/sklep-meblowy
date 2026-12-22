@@ -415,6 +415,28 @@ export const de: DeepPartial<PlShape> = {
     submitting: "Wird gesendet...",
     cancel: "Abbrechen",
     privacyNote: "Ihre Daten und Fotos verwenden wir ausschließlich zur Bearbeitung dieser Meldung.",
+    questionPrefix: "Sie haben nur eine Frage?",
+    questionLink: "Schreiben Sie uns",
+  },
+  contactForm: {
+    heading: "Schreiben Sie uns",
+    topicLabel: "Thema",
+    nameLabel: "Vor- und Nachname",
+    emailLabel: "E-Mail",
+    phoneLabel: "Telefon (optional)",
+    orderNumberLabel: "Bestellnummer",
+    messageLabel: "Nachricht",
+    complaintHintBefore: "Haben Sie ein Kundenkonto? Melden Sie das Problem unter ",
+    complaintHintLink: "Meine Bestellungen",
+    complaintHintAfter:
+      " — dort können Sie Fotos hinzufügen. Kein Konto? Schreiben Sie uns hier, um die Fotos bitten wir Sie per E-Mail.",
+    submit: "Nachricht senden",
+    submitting: "Wird gesendet...",
+    success:
+      "Vielen Dank! Ihre Nachricht ist angekommen — wir antworten an die angegebene E-Mail-Adresse.",
+    sendFailed:
+      "Die Nachricht konnte nicht gesendet werden — versuchen Sie es erneut oder schreiben Sie an die auf dieser Seite angegebene E-Mail-Adresse.",
+    privacyNote: "Ihre Daten verwenden wir ausschließlich zur Beantwortung dieser Nachricht.",
   },
   trustBar: {
     eyebrow: "MÖBEL MIT CHARAKTER",

@@ -61,6 +61,15 @@ describe("sendMail", () => {
     expect(sendSpy.mock.calls[0][0].replyTo).toBe("kontakt@example.com");
   });
 
+  it("replyTo z wiadomości wygrywa z MAIL_REPLY_TO", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("MAIL_FROM", "Mollien <zamowienia@mollien.pl>");
+    vi.stubEnv("MAIL_REPLY_TO", "kontakt@example.com");
+    sendSpy.mockResolvedValue({ data: { id: "abc" }, error: null });
+    await sendMail({ ...PAYLOAD, replyTo: "klient@example.com" });
+    expect(sendSpy.mock.calls[0][0].replyTo).toBe("klient@example.com");
+  });
+
   it("błąd zwrócony przez Resend nie rzuca — zwraca false", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
     vi.stubEnv("MAIL_FROM", "Mollien <zamowienia@mollien.pl>");

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import { useModal } from "@/app/_lib/useModal";
 import { useClientLocale } from "@/app/_lib/useClientLocale";
 import { getDictionary } from "@/app/_lib/dictionaries";
@@ -58,19 +59,29 @@ export default function ImageLightbox({
       onClick={onClose}
       className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4"
     >
-      <figure
-        className="relative max-w-5xl w-full flex flex-col items-center gap-3"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+      {/* stopPropagation na zdjęciu i podpisie, nie na <figure>: figure ma pełną
+          szerokość, a klik obok zdjęcia ma zamykać. */}
+      <figure className="relative max-w-5xl w-full flex flex-col items-center gap-3">
+        {/* Wymiarów zdjęcia nie znamy, więc width/height=0 i rozmiar z CSS:
+            element przylega do zdjęcia, inaczej niż <Image fill> w ramce. */}
+        <Image
           src={current.src}
           alt={alt}
-          className="max-w-full max-h-[85vh] object-contain select-none"
+          width={0}
+          height={0}
+          sizes="(max-width: 1056px) 100vw, 1024px"
+          loading="eager"
+          onClick={(e) => e.stopPropagation()}
+          className="w-auto h-auto max-w-full max-h-[85vh] object-contain select-none"
           draggable={false}
         />
         {current.caption && (
-          <figcaption className="text-sm font-sans text-white/80">{current.caption}</figcaption>
+          <figcaption
+            onClick={(e) => e.stopPropagation()}
+            className="text-sm font-sans text-white/80"
+          >
+            {current.caption}
+          </figcaption>
         )}
       </figure>
 

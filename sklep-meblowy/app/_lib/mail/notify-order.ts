@@ -1,4 +1,5 @@
 import { render } from "@react-email/components";
+import { contactComplaintPath } from "../complaint-links";
 import { getOrderById, getProfilesByIds } from "../orders";
 import type { Order, OrderStatus } from "../types";
 import { getMailBranding } from "./branding-server";
@@ -94,6 +95,7 @@ export async function notifyOrderPlaced(orderId: string): Promise<void> {
           locale,
           orderUrl: `${base}${prefix}/konto/zamowienia/${order.id}`,
           hasAccount: order.user_id !== null,
+          returnsUrl: `${base}${prefix}/zwroty`,
         })
       );
       await sendMail({
@@ -156,6 +158,7 @@ export async function notifyOrderUpdated(orderId: string): Promise<void> {
         orderUrl: `${base}${prefix}/konto/zamowienia/${order.id}`,
         hasAccount: order.user_id !== null,
         kind: "updated",
+        returnsUrl: `${base}${prefix}/zwroty`,
       })
     );
     await sendMail({
@@ -197,8 +200,18 @@ export async function notifyStatusChange(
     const orderUrl = `${base}${prefix}/konto/zamowienia/${order.id}`;
 
     if (status === "shipped") {
+      const hasAccount = order.user_id !== null;
       const html = await render(
-        OrderShipped({ order, branding, locale, orderUrl, hasAccount: order.user_id !== null })
+        OrderShipped({
+          order,
+          branding,
+          locale,
+          orderUrl,
+          hasAccount,
+          complaintUrl: hasAccount
+            ? orderUrl
+            : `${base}${prefix}${contactComplaintPath(order.order_number)}`,
+        })
       );
       await sendMail({
         to,

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { contactComplaintPath } from "@/app/_lib/complaint-links";
 import { COMPANY, formatFullAddress, isFilled } from "@/app/_lib/company";
 import { getContactInfo } from "@/app/_lib/contact-server";
+import { parseContactTopic, parseOrderNumberParam } from "@/app/_lib/contact-form";
+import { getDictionary } from "@/app/_lib/dictionaries";
 import { localizeHref } from "@/app/_lib/i18n";
 import { getLocale } from "@/app/_lib/i18n-server";
+import ContactForm from "./ContactForm";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -19,7 +23,12 @@ export async function generateMetadata(): Promise<Metadata> {
       };
 }
 
-export default async function KontaktPage() {
+export default async function KontaktPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const { temat, zamowienie } = await searchParams;
   const locale = await getLocale();
   const de = locale === "de";
   const contact = await getContactInfo();
@@ -45,7 +54,9 @@ export default async function KontaktPage() {
         commonReturnBefore: "Produktrückgabe – Einzelheiten unter ",
         commonReturnLink: "Rückgabe und Reklamation",
         commonReturnAfter: ".",
-        commonComplaintBefore: "Reklamation – im Bereich ",
+        commonComplaintBefore: "Reklamation – schreiben Sie uns über das ",
+        commonComplaintFormLink: "Kontaktformular",
+        commonComplaintMiddle: "; die Regeln finden Sie unter ",
         commonComplaintLink: "Rückgabe und Reklamation",
         commonComplaintAfter: ".",
         commonAdvice:
@@ -71,7 +82,9 @@ export default async function KontaktPage() {
         commonReturnBefore: "Zwrot produktu – szczegóły w ",
         commonReturnLink: "Zwroty i reklamacje",
         commonReturnAfter: ".",
-        commonComplaintBefore: "Reklamacja – w zakładce ",
+        commonComplaintBefore: "Reklamacja – napisz przez ",
+        commonComplaintFormLink: "formularz kontaktowy",
+        commonComplaintMiddle: "; zasady znajdziesz w zakładce ",
         commonComplaintLink: "Zwroty i reklamacje",
         commonComplaintAfter: ".",
         commonAdvice:
@@ -198,6 +211,16 @@ export default async function KontaktPage() {
         </div>
       </div>
 
+      {/* scroll-mt: nagłówek sklepu jest przyklejony i zasłaniałby tytuł po
+          wejściu z linku „#formularz”. */}
+      <section id="formularz" className="scroll-mt-40">
+        <h2>{getDictionary(locale).contactForm.heading}</h2>
+        <ContactForm
+          initialTopic={parseContactTopic(temat)}
+          initialOrderNumber={parseOrderNumberParam(zamowienie)}
+        />
+      </section>
+
       <h2>{c.h2Registration}</h2>
       <ul>
         <li>
@@ -235,6 +258,10 @@ export default async function KontaktPage() {
         </li>
         <li>
           {c.commonComplaintBefore}
+          <Link href={localizeHref(contactComplaintPath(), locale)}>
+            {c.commonComplaintFormLink}
+          </Link>
+          {c.commonComplaintMiddle}
           <Link href={localizeHref("/zwroty", locale)}>
             {c.commonComplaintLink}
           </Link>

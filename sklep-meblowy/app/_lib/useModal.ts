@@ -6,9 +6,15 @@ import { useEffect, useRef, type RefObject } from "react";
 //   - Escape → onClose (jeśli podany),
 //   - focus-trap Tab/Shift+Tab w obrębie containerRef (jeśli trapFocus),
 //   - przywrócenie focusu do elementu sprzed otwarcia po zamknięciu.
+// Gdy modal otwiera się nad modalem (lupa tkaniny w oknie zestawu), Escape
+// i Tab obsługuje tylko ostatnio otwarty.
 //
 // Generyk po elemencie kontenera, żeby uniknąć problemów z wariancją
 // RefObject (useRef<HTMLDivElement> nie przypisuje się do RefObject<HTMLElement>).
+
+// Otwarte modale w kolejności otwarcia; ostatni jest na wierzchu.
+const stack: { prevOverflow: string }[] = [];
+
 export function useModal<E extends HTMLElement = HTMLElement>(
   active: boolean,
   options: {
@@ -30,7 +36,8 @@ export function useModal<E extends HTMLElement = HTMLElement>(
     if (!active) return;
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
+    const self = { prevOverflow: document.body.style.overflow };
+    stack.push(self);
     document.body.style.overflow = "hidden";
 
     const FOCUSABLE =
@@ -46,6 +53,7 @@ export function useModal<E extends HTMLElement = HTMLElement>(
     if (trapFocus) focusables()[0]?.focus();
 
     function onKey(e: KeyboardEvent) {
+      if (stack[stack.length - 1] !== self) return;
       if (e.key === "Escape" && onCloseRef.current) {
         onCloseRef.current();
         return;
@@ -68,7 +76,14 @@ export function useModal<E extends HTMLElement = HTMLElement>(
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      // Przy „wstecz" React sprząta zewnętrzny modal PRZED wewnętrznym. Wtedy
+      // nie odblokowujemy scrolla, tylko oddajemy zapamiętaną wartość wyżej —
+      // inaczej wewnętrzny przywróciłby "hidden" na następnej stronie.
+      const at = stack.indexOf(self);
+      stack.splice(at, 1);
+      const above = stack[at];
+      if (above) above.prevOverflow = self.prevOverflow;
+      else document.body.style.overflow = self.prevOverflow;
       // preventScroll: zwykłe focus() przewija do elementu. Galeria karty
       // produktu to przewijana taśma — powrót fokusu na slajd, który otworzył
       // powiększenie, cofał ją z oglądanego zdjęcia na tamto (2026-11-03).

@@ -28,6 +28,7 @@ import { formatMoney } from "@/app/_lib/money";
 import { useVariantInfo } from "@/app/_lib/variant-info-context";
 import { variantInfoKey, variantInfoText } from "@/app/_lib/variant-info";
 import ValueInfoTip from "./ValueInfoTip";
+import ImageLightbox from "./ImageLightbox";
 import FabricPropertyBadges from "./FabricPropertyBadges";
 import { colorsLabel } from "@/app/_lib/fabric-labels";
 
@@ -308,77 +309,115 @@ function FabricSwatchGroup({
   // Które TKANINY (rodziny) mają rozwinięte próbki kolorów. null = stan
   // startowy: otwarta tylko tkanina bieżącego wyboru (patrz openF niżej).
   const [openFabrics, setOpenFabrics] = useState<Set<string> | null>(null);
+  // Powiększenie z lupy: kolory ze zdjęciem (jednej tkaniny) i pokazywany.
+  const [zoom, setZoom] = useState<{ values: string[]; index: number } | null>(null);
 
   // Czy jakakolwiek wartość jest tkaniną z katalogu (ma grupę cenową)?
   // Tak → karty grup od razu; nie → widok kompaktowy z „Zobacz więcej".
   const hasCatalogGroups = values.some((v) => meta[v]?.groupCode);
 
-  const swatch = (v: string) => {
+  // `siblings` = kolory, po których chodzą strzałki w powiększeniu.
+  const swatch = (v: string, siblings: string[]) => {
     const active = current === v;
     const img = images[v];
     const surcharge = valuePrices?.[v] ?? 0;
     const label = labelOf(v);
     const info = infoFor(v);
+    // Lupa jest rodzeństwem próbki, nie dzieckiem: przycisk w przycisku
+    // psuje hydrację, a klik w lupę nie może wybierać koloru.
     return (
-      <SwatchButton
-        key={v}
-        hasTip={!!info}
-        onClick={() => onPick(v)}
-        ariaPressed={active}
-        className="flex flex-col items-center gap-1.5 text-center group"
-      >
-        <span
-          className={`relative w-16 h-16 rounded-full overflow-hidden border-2 transition-colors ${
-            active
-              ? "border-[var(--color-gold)]"
-              : "border-[var(--border)] group-hover:border-[var(--color-gold)]"
-          }`}
+      <div key={v} className="relative">
+        <SwatchButton
+          hasTip={!!info}
+          onClick={() => onPick(v)}
+          ariaPressed={active}
+          className="w-full h-full flex flex-col items-center gap-1.5 text-center group"
         >
-          {img ? (
-            // Kółko próbki ma stałe 64px (w-16 h-16), więc `sizes` jest stały.
-            <Image src={img} alt={label} fill sizes="64px" className="object-cover" />
-          ) : (
-            <span className="w-full h-full flex items-center justify-center bg-[var(--bg)] text-[10px] text-[var(--muted)]">
-              {v.split(" ").pop()}
-            </span>
-          )}
-        </span>
-        <span
-          className={`text-xs leading-tight inline-flex items-center gap-1 ${
-            active ? "text-[var(--color-gold)] font-semibold" : "text-[var(--fg)]"
-          }`}
-        >
-          {label}
-          {info && <ValueInfoTip text={info} />}
-        </span>
-        <span className="text-[11px] text-[var(--muted)]">
-          {surcharge > 0 ? `+${formatMoney(surcharge, locale, rate)}` : formatMoney(0, locale, rate)}
-        </span>
-      </SwatchButton>
+          <span
+            className={`relative w-16 h-16 rounded-full overflow-hidden border-2 transition-colors ${
+              active
+                ? "border-[var(--color-gold)]"
+                : "border-[var(--border)] group-hover:border-[var(--color-gold)]"
+            }`}
+          >
+            {img ? (
+              // Kółko próbki ma stałe 64px (w-16 h-16), więc `sizes` jest stały.
+              <Image src={img} alt={label} fill sizes="64px" className="object-cover" />
+            ) : (
+              <span className="w-full h-full flex items-center justify-center bg-[var(--bg)] text-[10px] text-[var(--muted)]">
+                {v.split(" ").pop()}
+              </span>
+            )}
+          </span>
+          <span
+            className={`text-xs leading-tight inline-flex items-center gap-1 ${
+              active ? "text-[var(--color-gold)] font-semibold" : "text-[var(--fg)]"
+            }`}
+          >
+            {label}
+            {info && <ValueInfoTip text={info} />}
+          </span>
+          <span className="text-[11px] text-[var(--muted)]">
+            {surcharge > 0 ? `+${formatMoney(surcharge, locale, rate)}` : formatMoney(0, locale, rate)}
+          </span>
+        </SwatchButton>
+        {img && (
+          // Zawsze widoczna (na telefonie nie ma hovera); wysunięta za prawy
+          // dolny róg kółka (64px), żeby środek próbki został do wybierania.
+          <button
+            type="button"
+            onClick={() => {
+              const withImage = siblings.filter((s) => images[s]);
+              setZoom({ values: withImage, index: withImage.indexOf(v) });
+            }}
+            aria-label={`${t.a11y.zoomImage}: ${label}`}
+            className="absolute top-10 left-[calc(50%+8px)] w-7 h-7 flex items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card-bg)] text-[var(--fg)] shadow hover:border-[var(--color-gold)] hover:text-[var(--color-gold)] cursor-pointer"
+          >
+            <svg aria-hidden="true" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.3-4.3M11 8v6M8 11h6" />
+            </svg>
+          </button>
+        )}
+      </div>
     );
   };
+
+  const zoomed = zoom ? labelOf(zoom.values[zoom.index]) : "";
+  const lightbox = (
+    <ImageLightbox
+      images={(zoom?.values ?? []).map((v) => ({ src: images[v], caption: labelOf(v) }))}
+      index={zoom?.index ?? null}
+      onClose={() => setZoom(null)}
+      onIndexChange={(index) => setZoom((z) => z && { ...z, index })}
+      alt={zoomed}
+    />
+  );
 
   // ── Widok kompaktowy — TYLKO dla wartości spoza katalogu tkanin ──
   if (!hasCatalogGroups && !expanded) {
     const shown = values.slice(0, SWATCH_LIMIT);
     const hidden = values.length - shown.length;
     return (
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
-        {shown.map(swatch)}
-        {hidden > 0 && (
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            aria-expanded={false}
-            className="flex flex-col items-center justify-center gap-0.5 min-h-[4rem] p-2 rounded-2xl border border-[var(--border)] text-[var(--color-gold)] hover:border-[var(--color-gold)] hover:bg-[var(--color-gold)]/5 transition-colors"
-          >
-            <span className="text-xs font-sans">
-              {locale === "de" ? "Mehr anzeigen" : "Zobacz więcej"}
-            </span>
-            <span className="text-[11px] text-[var(--muted)]">(+{hidden})</span>
-          </button>
-        )}
-      </div>
+      <>
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+          {shown.map((v) => swatch(v, values))}
+          {hidden > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              aria-expanded={false}
+              className="flex flex-col items-center justify-center gap-0.5 min-h-[4rem] p-2 rounded-2xl border border-[var(--border)] text-[var(--color-gold)] hover:border-[var(--color-gold)] hover:bg-[var(--color-gold)]/5 transition-colors"
+            >
+              <span className="text-xs font-sans">
+                {locale === "de" ? "Mehr anzeigen" : "Zobacz więcej"}
+              </span>
+              <span className="text-[11px] text-[var(--muted)]">(+{hidden})</span>
+            </button>
+          )}
+        </div>
+        {lightbox}
+      </>
     );
   }
 
@@ -543,7 +582,7 @@ function FabricSwatchGroup({
                       )}
                       {fabricOpen && (
                         <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
-                          {entry.values.map(swatch)}
+                          {entry.values.map((v) => swatch(v, entry.values))}
                         </div>
                       )}
                     </div>
@@ -565,6 +604,7 @@ function FabricSwatchGroup({
           {locale === "de" ? "Weniger anzeigen" : "Zobacz mniej"}
         </button>
       )}
+      {lightbox}
     </div>
   );
 }

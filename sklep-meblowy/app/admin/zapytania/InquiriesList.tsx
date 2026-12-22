@@ -56,9 +56,8 @@ export default function InquiriesList({
           Zapytania klientów
         </h1>
         <p className="text-sm text-[var(--muted)] mt-2 max-w-2xl">
-          Wiadomości wysłane przez klientów z karty produktu (przycisk
-          &bdquo;Zapytaj o inne kolory&rdquo;). Zmień status po odpowiedzi
-          żeby śledzić co już załatwione.
+          Wiadomości z karty produktu i z formularza na stronie Kontakt. Zmień
+          status po odpowiedzi, żeby śledzić, co już załatwione.
         </p>
       </div>
 

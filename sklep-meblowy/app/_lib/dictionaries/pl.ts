@@ -422,6 +422,25 @@ export type PlShape = {
     submitting: string;
     cancel: string;
     privacyNote: string;
+    questionPrefix: string;
+    questionLink: string;
+  };
+  contactForm: {
+    heading: string;
+    topicLabel: string;
+    nameLabel: string;
+    emailLabel: string;
+    phoneLabel: string;
+    orderNumberLabel: string;
+    messageLabel: string;
+    complaintHintBefore: string;
+    complaintHintLink: string;
+    complaintHintAfter: string;
+    submit: string;
+    submitting: string;
+    success: string;
+    sendFailed: string;
+    privacyNote: string;
   };
   trustBar: {
     eyebrow: string;
@@ -887,6 +906,28 @@ export const pl = {
     submitting: "Wysyłam...",
     cancel: "Anuluj",
     privacyNote: "Twoje dane i zdjęcia wykorzystamy wyłącznie do rozpatrzenia tego zgłoszenia.",
+    questionPrefix: "Masz tylko pytanie?",
+    questionLink: "Napisz do nas",
+  },
+  // Formularz na stronie Kontakt. Etykiety tematów są w app/_lib/contact-form.ts.
+  contactForm: {
+    heading: "Napisz do nas",
+    topicLabel: "Temat",
+    nameLabel: "Imię i nazwisko",
+    emailLabel: "E-mail",
+    phoneLabel: "Telefon (opcjonalny)",
+    orderNumberLabel: "Numer zamówienia",
+    messageLabel: "Wiadomość",
+    complaintHintBefore: "Masz konto w sklepie? Zgłoś problem w ",
+    complaintHintLink: "Moich zamówieniach",
+    complaintHintAfter:
+      " — tam dodasz zdjęcia. Nie masz konta? Napisz tutaj, a o zdjęcia poprosimy mailem.",
+    submit: "Wyślij wiadomość",
+    submitting: "Wysyłam...",
+    success: "Dziękujemy! Wiadomość dotarła — odpowiemy na podany adres e-mail.",
+    sendFailed:
+      "Nie udało się wysłać wiadomości — spróbuj ponownie lub napisz na adres e-mail podany na tej stronie.",
+    privacyNote: "Twoje dane wykorzystamy wyłącznie do odpowiedzi na tę wiadomość.",
   },
   // Pasek zaufania (TrustBar) — treści 1:1 z grafik docs/grafika-zaufanie-sklepu*.png
   trustBar: {

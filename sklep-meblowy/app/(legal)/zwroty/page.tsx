@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { contactComplaintPath } from "@/app/_lib/complaint-links";
 import { COMPANY, formatFullAddress } from "@/app/_lib/company";
 import { getContactInfo } from "@/app/_lib/contact-server";
+import { localizeHref } from "@/app/_lib/i18n";
 import { getLocale } from "@/app/_lib/i18n-server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,6 +31,15 @@ export default async function ZwrotyPage() {
     ? {
         h1: "Rückgabe und Reklamation",
         meta: "14 Tage Rückgaberecht • 2 Jahre Gewährleistung",
+        h2Start: "Möchten Sie reklamieren?",
+        accountTitle: "Bestellung mit Kundenkonto",
+        accountText:
+          "Öffnen Sie „Meine Bestellungen“, wählen Sie die Bestellung und klicken Sie auf „Problem melden“. Sie können Fotos hinzufügen.",
+        accountLink: "Meine Bestellungen",
+        guestTitle: "Bestellung ohne Kundenkonto",
+        guestText:
+          "Füllen Sie das Formular aus und geben Sie die Bestellnummer aus der Bestätigungs-E-Mail an. Um Fotos bitten wir Sie per E-Mail.",
+        guestLink: "Formular ausfüllen",
         h2Return: "Rückgabe – Widerruf des Vertrags",
         returnIntroBefore:
           "Wenn Sie Verbraucher oder ein Unternehmer mit Verbraucherrechten sind, haben Sie das Recht, einen im Fernabsatz geschlossenen Vertrag innerhalb von ",
@@ -64,6 +76,9 @@ export default async function ZwrotyPage() {
         complaintStep1Before: "Schreiben Sie an ",
         complaintStep1After:
           " – geben Sie die Bestellnummer, eine Beschreibung des Mangels und Ihre Erwartungen an (Reparatur, Austausch, Preisminderung).",
+        complaintFormBefore: "Alternativ können Sie unser ",
+        complaintFormLink: "Kontaktformular",
+        complaintFormAfter: " nutzen.",
         complaintStep2: "Fügen Sie nach Möglichkeit Fotos des Mangels bei.",
         complaintStep3Before: "Wir bearbeiten die Reklamation innerhalb von ",
         complaintStep3Strong: "14 Tagen",
@@ -95,6 +110,15 @@ Unterschrift (nur bei Übermittlung des Formulars in Papierform): ..............
     : {
         h1: "Zwroty i reklamacje",
         meta: "14 dni na zwrot • 2 lata rękojmi",
+        h2Start: "Chcesz złożyć reklamację?",
+        accountTitle: "Zamówienie z konta",
+        accountText:
+          "Wejdź w Moje zamówienia, wybierz zamówienie i kliknij „Zgłoś problem”. Możesz dodać zdjęcia.",
+        accountLink: "Moje zamówienia",
+        guestTitle: "Zamówienie bez konta",
+        guestText:
+          "Wypełnij formularz i podaj numer zamówienia z maila z potwierdzeniem. O zdjęcia poprosimy mailem.",
+        guestLink: "Wypełnij formularz",
         h2Return: "Zwrot – odstąpienie od umowy",
         returnIntroBefore:
           "Jeżeli jesteś konsumentem lub przedsiębiorcą na prawach konsumenta, masz prawo odstąpić od umowy zawartej na odległość w ciągu ",
@@ -131,6 +155,9 @@ Unterschrift (nur bei Übermittlung des Formulars in Papierform): ..............
         complaintStep1Before: "Napisz na ",
         complaintStep1After:
           " – podaj numer zamówienia, opis wady i swoje oczekiwania (naprawa, wymiana, obniżenie ceny).",
+        complaintFormBefore: "Możesz to też zrobić przez ",
+        complaintFormLink: "formularz kontaktowy",
+        complaintFormAfter: ".",
         complaintStep2: "Dołącz zdjęcia wady, jeżeli to możliwe.",
         complaintStep3Before: "Rozpatrzymy reklamację w terminie ",
         complaintStep3Strong: "14 dni",
@@ -159,10 +186,66 @@ Podpis (tylko jeżeli formularz jest przesyłany w wersji papierowej): .........
         odrAfter: ".",
       };
 
+  const complaintTiles = [
+    {
+      title: c.accountTitle,
+      text: c.accountText,
+      linkLabel: c.accountLink,
+      href: "/konto/zamowienia",
+    },
+    {
+      title: c.guestTitle,
+      text: c.guestText,
+      linkLabel: c.guestLink,
+      href: contactComplaintPath(),
+    },
+  ];
+
   return (
     <>
       <h1>{c.h1}</h1>
       <span className="meta">{c.meta}</span>
+
+      <section id="reklamacja">
+        <h2>{c.h2Start}</h2>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            gap: "1.5rem",
+            margin: "1rem 0 2rem",
+          }}
+        >
+          {complaintTiles.map((tile) => (
+            <div
+              key={tile.href}
+              style={{
+                background: "var(--card-bg)",
+                border: "1px solid var(--border)",
+                borderRadius: "1rem",
+                padding: "1.5rem",
+              }}
+            >
+              <p
+                style={{
+                  fontSize: "0.7rem",
+                  letterSpacing: "0.2em",
+                  textTransform: "uppercase",
+                  color: "var(--color-gold)",
+                  marginBottom: "0.5rem",
+                  fontFamily: "var(--font-sans)",
+                }}
+              >
+                {tile.title}
+              </p>
+              <p style={{ fontSize: "0.95rem", color: "var(--fg)", lineHeight: 1.5 }}>
+                {tile.text}
+              </p>
+              <Link href={localizeHref(tile.href, locale)}>{tile.linkLabel}</Link>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <h2>{c.h2Return}</h2>
       <p>
@@ -212,7 +295,12 @@ Podpis (tylko jeżeli formularz jest przesyłany w wersji papierowej): .........
         <li>
           {c.complaintStep1Before}
           <strong>{contact.email}</strong>
-          {c.complaintStep1After}
+          {c.complaintStep1After}{" "}
+          {c.complaintFormBefore}
+          <Link href={localizeHref(contactComplaintPath(), locale)}>
+            {c.complaintFormLink}
+          </Link>
+          {c.complaintFormAfter}
         </li>
         <li>{c.complaintStep2}</li>
         <li>
