@@ -8,6 +8,7 @@ import { getDictionary } from "@/app/_lib/dictionaries";
 import {
   FEATURE_PARAM_PREFIX,
   FEATURE_PARAM_SEPARATOR,
+  hiddenFeatureParams,
 } from "@/app/_lib/feature-filter";
 import type { MenuNode } from "@/app/_lib/category-tree";
 import {
@@ -154,6 +155,13 @@ export default function FilterBar({
     ])
   );
 
+  // cecha_* z URL-a bez sekcji w filtrach (filtr usunięty w panelu, a stary
+  // link został): serwer nadal nimi zawęża listę, więc pokazujemy je jako chipy.
+  const hiddenFeatures = hiddenFeatureParams(
+    effectiveParams,
+    featureFacets.map((g) => g.slug)
+  );
+
   const [priceMin, setPriceMin] = useState(searchParams.get("cena_od") ?? "");
   const [priceMax, setPriceMax] = useState(searchParams.get("cena_do") ?? "");
   // Zakresy wymiarów — lokalny stan + debounce, dokładnie jak cena.
@@ -295,6 +303,7 @@ export default function FilterBar({
     (inStockOnly ? 1 : 0) +
     optionCount +
     featureCount +
+    hiddenFeatures.reduce((s, h) => s + h.values.length, 0) +
     (dimsActive ? 1 : 0);
 
   const activeSort = SORTS.find((s) => s.value === sort) ?? SORTS[0];
@@ -736,6 +745,18 @@ export default function FilterBar({
               />
             ));
           })}
+          {hiddenFeatures.flatMap((h) =>
+            h.values.map((val) => (
+              <ActiveChip
+                key={`cecha-ukryta-${h.slug}-${val}`}
+                label={val}
+                removeLabel={t.filter.removeFilter}
+                onRemove={() =>
+                  toggleMulti(h.param, h.values, val, FEATURE_PARAM_SEPARATOR)
+                }
+              />
+            ))
+          )}
           {dimsActive && (
             <ActiveChip
               label={t.filter.dimensions}

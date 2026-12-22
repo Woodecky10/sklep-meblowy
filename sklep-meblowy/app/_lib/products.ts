@@ -28,6 +28,8 @@ import type { Category, Product } from "./types";
 import {
   productMatchesFeatureFilters,
   collectFeatureFacets,
+  DEFAULT_FILTERABLE_FEATURE_KEYS,
+  resolveFilterableKeys,
   localizeFeatureFacets,
   type FeatureFacetGroup,
 } from "./feature-filter";
@@ -643,10 +645,13 @@ type FacetSource = {
 
 // Facety opcji wariantów (filterable=true), parametrów produktu (features)
 // i granice wymiarów — z tych samych wierszy (jeden skan, ten sam cache).
-function facetsFromRows(rows: FacetSourceRow[]): FacetSource {
+function facetsFromRows(
+  rows: FacetSourceRow[],
+  keys: readonly string[]
+): FacetSource {
   return {
     optionGroups: collectOptionFacets(rows),
-    featureGroups: collectFeatureFacets(rows),
+    featureGroups: collectFeatureFacets(rows, keys),
     dimensionBounds: collectDimensionBounds(rows),
   };
 }
@@ -660,15 +665,29 @@ const getFacetSource = unstable_cache(
     // Bez .limit() — świadomie (katalog ~dziesiątki produktów). Przy dużym
     // wzroście katalogu PostgREST utnie wiersze i facety po cichu zgubią
     // produkty — wtedy zdenormalizować rodziny do kolumny.
-    const { data: sourceData, error } = await anon
-      .from("products")
-      .select("variants, features, dimensions");
+    // Lista parametrów-filtrów z store_settings w tym samym wpisie cache
+    // (czyszczonym przez invalidateFacetsCache) — równolegle z produktami.
+    const [
+      { data: sourceData, error },
+      { data: settings, error: settingsError },
+    ] = await Promise.all([
+      anon.from("products").select("variants, features, dimensions"),
+      anon
+        .from("store_settings")
+        .select("filterable_feature_keys")
+        .eq("id", true)
+        .single(),
+    ]);
     // Rzuca zamiast pustych facetów — patrz cache-fallback.ts.
     if (error) throw error;
+    if (settingsError) throw settingsError;
 
-    return facetsFromRows((sourceData ?? []) as FacetSourceRow[]);
+    return facetsFromRows(
+      (sourceData ?? []) as FacetSourceRow[],
+      resolveFilterableKeys(settings?.filterable_feature_keys)
+    );
   },
-  ["facet-source-v3"],
+  ["facet-source-v4"],
   { tags: [FACETS_CACHE_TAG], revalidate: 300 }
 );
 
@@ -681,7 +700,7 @@ export async function getFilterFacets(locale: Locale = DEFAULT_LOCALE) {
   const { optionGroups, featureGroups, dimensionBounds } = await withFallback(
     "facets",
     getFacetSource,
-    facetsFromRows([])
+    facetsFromRows([], DEFAULT_FILTERABLE_FEATURE_KEYS)
   );
   return {
     options: localizeOptionFacets(optionGroups, locale),

@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/admin/slider", label: "Slider", icon: SliderIcon },
   { href: "/admin/kafelki", label: "Kafelki", icon: TilesIcon },
   { href: "/admin/kategorie", label: "Kategorie", icon: CategoriesIcon },
+  { href: "/admin/filtry", label: "Filtry", icon: FiltersIcon },
   { href: "/admin/kolekcje", label: "Kolekcje", icon: CollectionsIcon },
   { href: "/admin/zestawy", label: "Zestawy", icon: BundlesIcon },
   { href: "/admin/tkaniny", label: "Tkaniny", icon: FabricsIcon },
@@ -244,6 +245,14 @@ function CategoriesIcon() {
   return (
     <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
       <path d="M3 7h18M3 12h18M3 17h12" />
+    </svg>
+  );
+}
+
+function FiltersIcon() {
+  return (
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <path d="M3 4h18l-7 8v6l-4 2v-8L3 4z" />
     </svg>
   );
 }
