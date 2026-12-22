@@ -95,3 +95,34 @@ test("390 px: brak poziomego przewijania", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("/zwroty: kafelki dla klienta z kontem i bez konta", async ({ page }) => {
+  await page.goto("/zwroty");
+  const section = page.locator("#reklamacja");
+
+  await expect(section.getByRole("heading", { level: 2 })).toHaveText(
+    "Chcesz złożyć reklamację?"
+  );
+  await expect(section.getByText("Zamawiałem z konta")).toBeVisible();
+  await expect(section.getByText("Zamawiałem bez konta")).toBeVisible();
+  await expect(section.getByRole("link", { name: "Moje zamówienia" })).toHaveAttribute(
+    "href",
+    "/konto/zamowienia"
+  );
+
+  await section.getByRole("link", { name: "Wypełnij formularz" }).click();
+
+  await expect(page).toHaveURL(/\/kontakt\?temat=reklamacja#formularz$/);
+  await expect(form(page).getByLabel("Temat")).toHaveValue("reklamacja");
+});
+
+test("390 px: /zwroty bez poziomego przewijania", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/zwroty");
+  await expect(page.getByRole("link", { name: "Wypełnij formularz" })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

@@ -1,4 +1,4 @@
-import { Text } from "@react-email/components";
+import { Hr, Text } from "@react-email/components";
 import type { Order } from "../../types";
 import type { MailBranding } from "../branding";
 import { MailButton, MailLayout } from "./_Layout";
@@ -14,6 +14,8 @@ const COPY = {
     nextLabel: "Co dalej",
     next: "Firma transportowa skontaktuje się z Tobą telefonicznie, aby ustalić dogodny termin dostawy. Prosimy o odbieranie połączeń z nieznanych numerów.",
     cta: "Zobacz zamówienie",
+    problem: "Coś jest nie tak z zamówieniem?",
+    problemCta: "Zgłoś problem",
     noAccount:
       "Zamówienie nie jest powiązane z kontem. Jeśli utworzysz konto na ten sam adres e-mail, zobaczysz w nim historię i status zamówienia.",
   },
@@ -27,6 +29,8 @@ const COPY = {
     nextLabel: "Wie geht es weiter",
     next: "Die Spedition ruft Sie an, um einen passenden Liefertermin zu vereinbaren. Bitte nehmen Sie auch Anrufe von unbekannten Nummern entgegen.",
     cta: "Bestellung ansehen",
+    problem: "Stimmt etwas mit Ihrer Bestellung nicht?",
+    problemCta: "Problem melden",
     noAccount:
       "Diese Bestellung ist nicht mit einem Konto verknüpft. Wenn Sie ein Konto mit derselben E-Mail-Adresse erstellen, sehen Sie darin den Bestellverlauf und -status.",
   },
@@ -42,6 +46,7 @@ export function OrderShipped({
   locale,
   orderUrl,
   hasAccount,
+  complaintUrl,
 }: {
   order: Order;
   branding: MailBranding;
@@ -50,6 +55,9 @@ export function OrderShipped({
   // Patrz komentarz w OrderConfirmation.tsx — gość (user_id = null) nie ma
   // dokąd wejść pod /konto/zamowienia/<id>, więc przycisk tylko dla kont.
   hasAccount: boolean;
+  // Z kontem: strona zamówienia (tam jest „Zgłoś problem”). Bez konta:
+  // formularz na /kontakt z wpisanym numerem zamówienia.
+  complaintUrl: string;
 }) {
   const t = COPY[locale];
   const c = branding.colors;
@@ -103,6 +111,14 @@ export function OrderShipped({
           {t.noAccount}
         </Text>
       )}
+
+      <Hr style={{ borderColor: c.border, margin: "24px 0 16px" }} />
+      <Text style={{ color: c.fg, fontSize: "14px", lineHeight: "1.6", margin: "0 0 12px" }}>
+        {t.problem}
+      </Text>
+      <MailButton branding={branding} href={complaintUrl}>
+        {t.problemCta}
+      </MailButton>
     </MailLayout>
   );
 }

@@ -37,6 +37,7 @@ function renderConfirmation(o: Order, locale: "pl" | "de" = "pl") {
       locale,
       orderUrl: "https://www.mollien.pl/konto/zamowienia/o1",
       hasAccount: false,
+      returnsUrl: "https://www.mollien.pl/zwroty",
     })
   );
 }

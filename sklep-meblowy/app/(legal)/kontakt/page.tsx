@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { contactComplaintPath } from "@/app/_lib/complaint-links";
 import { COMPANY, formatFullAddress, isFilled } from "@/app/_lib/company";
 import { getContactInfo } from "@/app/_lib/contact-server";
 import { parseContactTopic, parseOrderNumberParam } from "@/app/_lib/contact-form";
@@ -257,7 +258,7 @@ export default async function KontaktPage({
         </li>
         <li>
           {c.commonComplaintBefore}
-          <Link href={localizeHref("/kontakt?temat=reklamacja#formularz", locale)}>
+          <Link href={localizeHref(contactComplaintPath(), locale)}>
             {c.commonComplaintFormLink}
           </Link>
           {c.commonComplaintMiddle}

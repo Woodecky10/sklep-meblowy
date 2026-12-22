@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { Hr, Row, Column, Section, Text } from "@react-email/components";
+import { Hr, Link, Row, Column, Section, Text } from "@react-email/components";
 import { formatOrderAmount } from "../../money";
 import { formatVariantLabel } from "../../variants";
 import { orderItemDisplayName } from "../../order-items";
@@ -32,6 +32,9 @@ const COPY = {
     cta: "Zobacz zamówienie",
     next: "Skontaktujemy się telefonicznie, aby ustalić termin dostawy.",
     nextUpdated: "W razie pytań odpowiedz na tę wiadomość.",
+    returnsBefore:
+      "Gdyby po dostawie coś było nie tak, sprawdź, jak zgłosić reklamację: ",
+    returnsLink: "Zwroty i reklamacje",
     variantsFor: "Wybrane opcje",
     notes: "Uwagi",
     noAccount:
@@ -59,6 +62,9 @@ const COPY = {
     cta: "Bestellung ansehen",
     next: "Wir rufen Sie an, um den Liefertermin zu vereinbaren.",
     nextUpdated: "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+    returnsBefore:
+      "Falls nach der Lieferung etwas nicht stimmt, erfahren Sie hier, wie Sie reklamieren: ",
+    returnsLink: "Rückgabe und Reklamation",
     variantsFor: "Gewählte Optionen",
     notes: "Anmerkungen",
     noAccount:
@@ -74,6 +80,7 @@ export function OrderConfirmation({
   orderUrl,
   hasAccount,
   kind = "placed",
+  returnsUrl,
 }: {
   order: Order;
   items: OrderItem[];
@@ -86,6 +93,8 @@ export function OrderConfirmation({
   hasAccount: boolean;
   // "updated" = mail po edycji zamówienia w panelu (spec 2026-10-06).
   kind?: "placed" | "updated";
+  // Strona /zwroty — tam klient z kontem i bez konta znajdzie swoją drogę.
+  returnsUrl: string;
 }) {
   const t = COPY[locale];
   const c = branding.colors;
@@ -253,6 +262,14 @@ export function OrderConfirmation({
           {t.noAccount}
         </Text>
       )}
+
+      <Text style={{ color: c.muted, fontSize: "13px", lineHeight: "1.6", margin: "24px 0 0" }}>
+        {t.returnsBefore}
+        <Link href={returnsUrl} style={{ color: c.goldText, textDecoration: "underline" }}>
+          {t.returnsLink}
+        </Link>
+        .
+      </Text>
     </MailLayout>
   );
 }
