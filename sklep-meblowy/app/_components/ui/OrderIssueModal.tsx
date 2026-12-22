@@ -165,6 +165,9 @@ export default function OrderIssueModal({
               {t.orderIssue.questionPrefix}{" "}
               <LocalizedLink
                 href="/kontakt?temat=zamowienie#formularz"
+                // Nowa karta: w tej zostaje wpisane zgłoszenie i dodane zdjęcia.
+                target="_blank"
+                rel="noopener"
                 className="text-[var(--color-gold-text)] underline underline-offset-2"
               >
                 {t.orderIssue.questionLink}

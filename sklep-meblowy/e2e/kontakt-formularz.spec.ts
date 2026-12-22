@@ -78,6 +78,38 @@ test("nieudana wysyłka pokazuje błąd i zostawia wpisane dane", async ({ page 
   await expect(form(page).getByLabel("Wiadomość")).toHaveValue("Proszę nie wysyłać — test.");
 });
 
+test.describe("bez JavaScriptu", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("formularza nie da się wysłać", async ({ page }) => {
+    await page.goto("/kontakt?temat=inne");
+    await expect(form(page).locator("form")).toHaveAttribute("method", "post");
+    await expect(form(page).getByRole("button", { name: "Wyślij wiadomość" })).toBeDisabled();
+  });
+});
+
+// Odpowiedź akcji podstawia przeglądarka — żądanie nie dociera do serwera.
+test("po wysłaniu potwierdzenie ma fokus i jest na ekranie", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/kontakt**", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          contentType: "text/x-component",
+          body: '0:{"a":"$@1","f":""}\n1:{"ok":true,"message":"Wiadomość testowa"}\n',
+        })
+      : route.fallback()
+  );
+  await page.goto("/kontakt?temat=inne");
+  await form(page).getByLabel("E-mail").fill("klient@example.com");
+  await form(page).getByLabel("Wiadomość").fill("Proszę nie wysyłać — test.");
+  await form(page).getByRole("button", { name: "Wyślij wiadomość" }).click();
+
+  const status = form(page).getByRole("status");
+  await expect(status).toHaveText("Wiadomość testowa");
+  await expect(status).toBeFocused();
+  await expect(status).toBeInViewport();
+});
+
 test("/zwroty prowadzi do formularza", async ({ page }) => {
   await page.goto("/zwroty");
   await expect(
@@ -103,8 +135,8 @@ test("/zwroty: kafelki dla klienta z kontem i bez konta", async ({ page }) => {
   await expect(section.getByRole("heading", { level: 2 })).toHaveText(
     "Chcesz złożyć reklamację?"
   );
-  await expect(section.getByText("Zamawiałem z konta")).toBeVisible();
-  await expect(section.getByText("Zamawiałem bez konta")).toBeVisible();
+  await expect(section.getByText("Zamówienie z konta")).toBeVisible();
+  await expect(section.getByText("Zamówienie bez konta")).toBeVisible();
   await expect(section.getByRole("link", { name: "Moje zamówienia" })).toHaveAttribute(
     "href",
     "/konto/zamowienia"

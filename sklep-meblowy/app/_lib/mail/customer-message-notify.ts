@@ -10,8 +10,18 @@ import { AdminCustomerMessage } from "./templates/AdminCustomerMessage";
 
 // Po tylu zapytaniach w godzinie kolejne zostają tylko w panelu — spam z
 // publicznego formularza nie może zużyć limitu Resend i zablokować maili
-// o zamówieniach.
+// o zamówieniach. Limit dobowy (ostatnie 24 h) łapie spam rozłożony w czasie.
 export const MAX_INQUIRY_MAILS_PER_HOUR = 20;
+export const MAX_INQUIRY_MAILS_PER_DAY = 40;
+
+// Reply-To tylko ze zwykłego adresu ASCII. Adres pochodzi od klienta, a „<a@b.pl>”
+// albo przecinek na końcu Resend odrzuca razem z całym mailem.
+const REPLY_TO_RE =
+  /^[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]$/;
+
+function safeReplyTo(email: string): string | undefined {
+  return REPLY_TO_RE.test(email) ? email : undefined;
+}
 
 function panelUrl(path: string): string {
   return `${process.env.NEXT_PUBLIC_APP_URL ?? "https://mollien.pl"}${path}`;
@@ -32,7 +42,10 @@ export async function notifyAdminOrderIssue(id: string): Promise<void> {
       return;
     }
     const issue = await getOrderIssueForMail(id);
-    if (!issue) return;
+    if (!issue) {
+      console.error(`[mail] nie ma świeżo zapisanej reklamacji ${id} — mail nie poszedł`);
+      return;
+    }
 
     const category = orderIssueCategoryLabel(issue.category, "pl");
     const order = issue.order_number === null ? "zamówienie" : `zamówienie #${issue.order_number}`;
@@ -62,7 +75,7 @@ export async function notifyAdminOrderIssue(id: string): Promise<void> {
     );
     await sendMail({
       to: adminTo,
-      replyTo: issue.customer_email,
+      replyTo: safeReplyTo(issue.customer_email),
       subject: oneLine(`Reklamacja — ${order}: ${category}`),
       html,
     });
@@ -71,16 +84,47 @@ export async function notifyAdminOrderIssue(id: string): Promise<void> {
   }
 }
 
-async function overInquiryLimit(): Promise<boolean> {
+// Liczniki obejmują bieżące zapytanie. Ostrzeżenie idzie dokładnie raz: przy
+// pierwszym zapytaniu ponad limit; dalsze zostają tylko w panelu.
+async function inquiryMailKind(): Promise<"regular" | "warning" | "none"> {
   try {
-    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    // Licznik obejmuje bieżące zapytanie, stąd „>”, nie „>=”.
-    return (await countRecentInquiries(since)) > MAX_INQUIRY_MAILS_PER_HOUR;
+    const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [hour, day] = await Promise.all([
+      countRecentInquiries(hourAgo),
+      countRecentInquiries(dayAgo),
+    ]);
+    // Limit dobowy najpierw: po jego przekroczeniu godzinowy już nie ostrzega.
+    if (day > MAX_INQUIRY_MAILS_PER_DAY) {
+      return day === MAX_INQUIRY_MAILS_PER_DAY + 1 ? "warning" : "none";
+    }
+    if (hour > MAX_INQUIRY_MAILS_PER_HOUR) {
+      return hour === MAX_INQUIRY_MAILS_PER_HOUR + 1 ? "warning" : "none";
+    }
+    return "regular";
   } catch (err) {
     // Lepiej wysłać o jeden mail za dużo niż zgubić wiadomość od klienta.
     console.error("[mail] liczenie zapytań nieudane, wysyłam mimo to:", err);
-    return false;
+    return "regular";
   }
+}
+
+async function sendInquiryLimitWarning(adminTo: string): Promise<void> {
+  const subject = "Dużo wiadomości ze sklepu — kolejne tylko w panelu";
+  const html = await render(
+    AdminCustomerMessage({
+      branding: await getMailBranding(),
+      heading: "Dużo wiadomości ze sklepu",
+      preview: subject,
+      rows: [],
+      message:
+        "W krótkim czasie przyszło dużo wiadomości. Kolejne są zapisywane tylko w panelu, bez maila — zajrzyj tam.",
+      photos: [],
+      panelUrl: panelUrl("/admin/zapytania"),
+      panelLabel: "Otwórz panel zapytań",
+    })
+  );
+  await sendMail({ to: adminTo, subject, html });
 }
 
 export async function notifyAdminInquiry(id: string): Promise<void> {
@@ -91,9 +135,14 @@ export async function notifyAdminInquiry(id: string): Promise<void> {
       return;
     }
     const inquiry = await getInquiryForMail(id);
-    if (!inquiry) return;
-    if (await overInquiryLimit()) {
+    if (!inquiry) {
+      console.error(`[mail] nie ma świeżo zapisanego zapytania ${id} — mail nie poszedł`);
+      return;
+    }
+    const kind = await inquiryMailKind();
+    if (kind !== "regular") {
       console.info("[mail] limit maili o zapytaniach — zostaje tylko w panelu");
+      if (kind === "warning") await sendInquiryLimitWarning(adminTo);
       return;
     }
 
@@ -122,7 +171,7 @@ export async function notifyAdminInquiry(id: string): Promise<void> {
     );
     await sendMail({
       to: adminTo,
-      replyTo: inquiry.customer_email,
+      replyTo: safeReplyTo(inquiry.customer_email),
       subject: oneLine(`Nowa wiadomość: ${product}`),
       html,
     });

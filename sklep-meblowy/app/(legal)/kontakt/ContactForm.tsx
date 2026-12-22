@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+} from "react";
 import { submitContact, type SubmitContactResult } from "./actions";
 import { Field, inputCls } from "@/app/_components/ui/Modal";
 import LocalizedLink from "@/app/_components/ui/LocalizedLink";
@@ -17,6 +24,8 @@ import {
   contactTopicLabel,
   type ContactTopic,
 } from "@/app/_lib/contact-form";
+
+const noopSubscribe = () => () => {};
 
 // Strona stoi w layoucie .legal-prose, którego style (p, a) wygrywają z klasami
 // Tailwinda — stąd <div>/<span> zamiast <p> dla tekstów z własnym kolorem.
@@ -40,6 +49,23 @@ export default function ContactForm({
     if (initialTopic) setTopic(initialTopic);
   }
   const complaint = topic === "reklamacja";
+  // false na serwerze i przed hydracją: bez JS-a onSubmit nie istnieje, więc
+  // przycisk (a z nim Enter) jest wyłączony. Wzorzec jak w ThemeToggle.
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false
+  );
+
+  // Potwierdzenie zastępuje długi formularz — bez tego na telefonie klient
+  // zostaje w okolicy stopki i nie widzi, że się udało.
+  const successRef = useRef<HTMLDivElement>(null);
+  const sent = result?.ok === true;
+  useEffect(() => {
+    if (!sent) return;
+    successRef.current?.focus({ preventScroll: true });
+    successRef.current?.scrollIntoView({ block: "center" });
+  }, [sent]);
 
   // onSubmit, nie action={}: React 19 czyści pola po każdym zakończeniu akcji,
   // także po błędzie, a klient nie może stracić tego, co napisał.
@@ -60,6 +86,8 @@ export default function ContactForm({
   if (result?.ok) {
     return (
       <div
+        ref={successRef}
+        tabIndex={-1}
         role="status"
         className="p-5 text-sm text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-900 rounded-xl"
       >
@@ -70,6 +98,9 @@ export default function ContactForm({
 
   return (
     <form
+      // post: gdyby przeglądarka jednak wysłała formularz sama, dane klienta
+      // nie mogą wylądować w adresie.
+      method="post"
       onSubmit={onSubmit}
       className="flex flex-col gap-4 p-6 mb-4 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl"
     >
@@ -170,8 +201,10 @@ export default function ContactForm({
 
       <button
         type="submit"
-        disabled={pending}
-        className="py-3 bg-[var(--color-navy)] text-white font-sans font-semibold text-sm uppercase tracking-widest rounded-full hover:bg-[var(--color-gold)] dark:bg-[var(--color-gold)] dark:text-[var(--color-navy)] dark:hover:bg-[var(--color-gold-light)] transition-colors disabled:opacity-50"
+        disabled={!hydrated || pending}
+        // Przygaszenie tylko przy wysyłaniu — przed hydracją przycisk wygląda
+        // normalnie, żeby nie mrugał przy wczytaniu strony.
+        className={`${pending ? "opacity-50 " : ""}py-3 bg-[var(--color-navy)] text-white font-sans font-semibold text-sm uppercase tracking-widest rounded-full hover:bg-[var(--color-gold)] dark:bg-[var(--color-gold)] dark:text-[var(--color-navy)] dark:hover:bg-[var(--color-gold-light)] transition-colors`}
       >
         {pending ? t.submitting : t.submit}
       </button>

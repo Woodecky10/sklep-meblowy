@@ -101,7 +101,9 @@ export async function updateSession(request: NextRequest) {
   if (!user && path.startsWith("/konto")) {
     const url = request.nextUrl.clone();
     url.pathname = localizePath("/logowanie", locale);
-    url.search = "";
+    // Mail o wysyłce linkuje prosto do zamówienia — po zalogowaniu klient ma
+    // trafić tam, nie na pulpit konta. pathname żądania ma już prefiks locale.
+    url.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`;
     return NextResponse.redirect(url);
   }
 

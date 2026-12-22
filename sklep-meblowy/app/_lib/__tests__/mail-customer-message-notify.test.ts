@@ -19,6 +19,7 @@ vi.mock("../mail/branding-server", async () => {
 });
 
 import {
+  MAX_INQUIRY_MAILS_PER_DAY,
   MAX_INQUIRY_MAILS_PER_HOUR,
   notifyAdminInquiry,
   notifyAdminOrderIssue,
@@ -73,6 +74,47 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe("Reply-To tylko dla zwykłego adresu", () => {
+  const PRZYPADKI: [string, string | undefined][] = [
+    ["<jan@example.com>", undefined],
+    ["jan@example.com,", undefined],
+    ["jan@example.com,ktos@example.com", undefined],
+    ["\"jan\"@example.com", undefined],
+    ["jan kowalski@example.com", undefined],
+    ["żaneta@example.com", undefined],
+    ["jan@example", undefined],
+    ["jan.kowalski+x@example.com", "jan.kowalski+x@example.com"],
+  ];
+
+  it.each(PRZYPADKI)("zapytanie od %s", async (email, replyTo) => {
+    getInquiryMock.mockResolvedValue({ ...ZAPYTANIE, customer_email: email });
+    await notifyAdminInquiry(ZAPYTANIE.id);
+    expect(sendMailMock).toHaveBeenCalledTimes(1);
+    expect(sent().replyTo).toBe(replyTo);
+  });
+
+  it.each(PRZYPADKI)("reklamacja od %s", async (email, replyTo) => {
+    getIssueMock.mockResolvedValue({ ...REKLAMACJA, customer_email: email });
+    await notifyAdminOrderIssue(REKLAMACJA.id);
+    expect(sendMailMock).toHaveBeenCalledTimes(1);
+    expect(sent().replyTo).toBe(replyTo);
+  });
+});
+
+describe("brak świeżo zapisanego wiersza", () => {
+  it("reklamacja: zostawia ślad w logu", async () => {
+    getIssueMock.mockResolvedValue(null);
+    await notifyAdminOrderIssue(REKLAMACJA.id);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining(REKLAMACJA.id));
+  });
+
+  it("zapytanie: zostawia ślad w logu", async () => {
+    getInquiryMock.mockResolvedValue(null);
+    await notifyAdminInquiry(ZAPYTANIE.id);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining(ZAPYTANIE.id));
+  });
 });
 
 describe("notifyAdminOrderIssue", () => {
@@ -153,24 +195,60 @@ describe("notifyAdminInquiry", () => {
     expect(sent().html).not.toContain("<b>x</b>");
   });
 
-  it("liczy zapytania z ostatniej godziny, bez filtra po adresie", async () => {
+  it("liczy zapytania z ostatniej godziny i doby, bez filtra po adresie", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-22T12:00:00.000Z"));
     await notifyAdminInquiry(ZAPYTANIE.id);
     expect(countMock).toHaveBeenCalledWith("2026-12-22T11:00:00.000Z");
+    expect(countMock).toHaveBeenCalledWith("2026-12-21T12:00:00.000Z");
   });
 
-  it("wysyła jeszcze dwudzieste zapytanie w godzinie", async () => {
+  // Liczniki obejmują bieżące zapytanie: [w godzinie, w dobie].
+  function liczniki(hour: number, day: number) {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-22T12:00:00.000Z"));
+    countMock.mockImplementation(async (since: string) =>
+      since === "2026-12-22T11:00:00.000Z" ? hour : day
+    );
+  }
+
+  const OSTRZEZENIE = "Dużo wiadomości ze sklepu — kolejne tylko w panelu";
+
+  it.each([
+    [20, 20, "zwykły"],
+    [21, 21, "ostrzeżenie"],
+    [22, 22, "nic"],
+    [1, 40, "zwykły"],
+    [1, 41, "ostrzeżenie"],
+    [1, 42, "nic"],
+    // Dobowe 41 ostrzega także przy przekroczonym limicie godzinowym.
+    [25, 41, "ostrzeżenie"],
+    // Po przekroczeniu doby godzinowe 21 nie wysyła drugiego ostrzeżenia.
+    [21, 42, "nic"],
+  ])("w godzinie %i, w dobie %i: %s", async (hour, day, wynik) => {
     expect(MAX_INQUIRY_MAILS_PER_HOUR).toBe(20);
-    countMock.mockResolvedValue(20);
+    expect(MAX_INQUIRY_MAILS_PER_DAY).toBe(40);
+    liczniki(hour, day);
     await notifyAdminInquiry(ZAPYTANIE.id);
+    if (wynik === "nic") {
+      expect(sendMailMock).not.toHaveBeenCalled();
+      return;
+    }
     expect(sendMailMock).toHaveBeenCalledTimes(1);
+    expect(sent().subject).toBe(
+      wynik === "ostrzeżenie" ? OSTRZEZENIE : "Nowa wiadomość: Narożnik Fado"
+    );
   });
 
-  it("dwudziestego pierwszego już nie wysyła", async () => {
-    countMock.mockResolvedValue(21);
+  it("ostrzeżenie idzie do właścicielki, z linkiem do panelu i bez danych klienta", async () => {
+    liczniki(21, 21);
     await notifyAdminInquiry(ZAPYTANIE.id);
-    expect(sendMailMock).not.toHaveBeenCalled();
+    expect(sent().to).toBe("wlascicielka@example.com");
+    expect(sent().replyTo).toBeUndefined();
+    expect(sent().html).toContain("/admin/zapytania");
+    expect(sent().html).toContain("tylko w panelu");
+    expect(sent().html).not.toContain("jan@example.com");
+    expect(sent().html).not.toContain("Czy jest dostępny w zieleni?");
   });
 
   it("wysyła, gdy liczenie pada", async () => {

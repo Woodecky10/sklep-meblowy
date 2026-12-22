@@ -32,11 +32,11 @@ export default async function ZwrotyPage() {
         h1: "Rückgabe und Reklamation",
         meta: "14 Tage Rückgaberecht • 2 Jahre Gewährleistung",
         h2Start: "Möchten Sie reklamieren?",
-        accountTitle: "Ich habe mit Konto bestellt",
+        accountTitle: "Bestellung mit Kundenkonto",
         accountText:
           "Öffnen Sie „Meine Bestellungen“, wählen Sie die Bestellung und klicken Sie auf „Problem melden“. Sie können Fotos hinzufügen.",
         accountLink: "Meine Bestellungen",
-        guestTitle: "Ich habe ohne Konto bestellt",
+        guestTitle: "Bestellung ohne Kundenkonto",
         guestText:
           "Füllen Sie das Formular aus und geben Sie die Bestellnummer aus der Bestätigungs-E-Mail an. Um Fotos bitten wir Sie per E-Mail.",
         guestLink: "Formular ausfüllen",
@@ -111,11 +111,11 @@ Unterschrift (nur bei Übermittlung des Formulars in Papierform): ..............
         h1: "Zwroty i reklamacje",
         meta: "14 dni na zwrot • 2 lata rękojmi",
         h2Start: "Chcesz złożyć reklamację?",
-        accountTitle: "Zamawiałem z konta",
+        accountTitle: "Zamówienie z konta",
         accountText:
           "Wejdź w Moje zamówienia, wybierz zamówienie i kliknij „Zgłoś problem”. Możesz dodać zdjęcia.",
         accountLink: "Moje zamówienia",
-        guestTitle: "Zamawiałem bez konta",
+        guestTitle: "Zamówienie bez konta",
         guestText:
           "Wypełnij formularz i podaj numer zamówienia z maila z potwierdzeniem. O zdjęcia poprosimy mailem.",
         guestLink: "Wypełnij formularz",

@@ -132,6 +132,7 @@ describe("OrderConfirmation — zdanie o reklamacji", () => {
         );
         expect(hrefOf(html, "Zwroty i reklamacje")).toBe(`${BASE}/zwroty`);
         expect(html).not.toContain("Zgłoś problem");
+        if (!hasAccount) expect(html).not.toContain("/konto/zamowienia/");
       });
     }
   }
@@ -178,6 +179,13 @@ describe("notify-order składa pełne adresy", () => {
     expect(hrefOf(sentHtml(), "Problem melden")).toBe(
       `${BASE}/de/kontakt?temat=reklamacja&zamowienie=123#formularz`
     );
+  });
+
+  it("potwierdzenie bez konta: żadnego linku do konta", async () => {
+    getOrderByIdMock.mockResolvedValue(order());
+    await notifyOrderPlaced("o1");
+    expect(sendMailMock).toHaveBeenCalledTimes(1);
+    expect(sentHtml()).not.toContain("/konto/zamowienia/");
   });
 
   for (const [name, notify] of [

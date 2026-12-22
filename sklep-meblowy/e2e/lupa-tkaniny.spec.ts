@@ -61,6 +61,21 @@ test("lupa powiększa zdjęcie bez wybierania, strzałka przechodzi po kolorach 
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("img")).toBeVisible();
   await expect(dialog.locator("figcaption")).toHaveText(first);
+
+  // Zdjęcie idzie przez next/image, mieści się w 85% wysokości okna, a element
+  // przylega do zdjęcia (inaczej klik obok niego nie zamykałby lupy).
+  const img = dialog.locator("img");
+  await expect(img).toHaveAttribute("src", /\/_next\/image/);
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  const size = await img.evaluate((el: HTMLImageElement) => ({
+    box: el.clientWidth / el.clientHeight,
+    natural: el.naturalWidth / el.naturalHeight,
+    height: el.clientHeight,
+    maxHeight: window.innerHeight * 0.85,
+  }));
+  expect(size.box).toBeCloseTo(size.natural, 1);
+  expect(size.height).toBeLessThanOrEqual(size.maxHeight + 1);
+
   expect(await pressedStates(fabric)).toEqual(before);
 
   await page.keyboard.press("ArrowRight");
