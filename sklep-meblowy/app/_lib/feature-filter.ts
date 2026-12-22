@@ -8,9 +8,11 @@ import type { Locale } from "./i18n";
 export const FEATURE_PARAM_PREFIX = "cecha_";
 export const FEATURE_PARAM_SEPARATOR = "|";
 
-// Parametry produktu widoczne jako filtry — kolejność = kolejność sekcji
-// w FilterBarze (decyzja biznesowa, nie alfabet). Pisownia kanoniczna.
-export const FILTERABLE_FEATURE_KEYS: string[] = [
+// Lista parametrów-filtrów jest teraz w bazie (store_settings.
+// filterable_feature_keys, edycja w /admin/filtry); kolejność = kolejność
+// sekcji w FilterBarze. Ta stała to zapas (gdy w bazie pusto/błąd) oraz
+// wartość startowa migracji 89.
+export const DEFAULT_FILTERABLE_FEATURE_KEYS: readonly string[] = [
   "Powierzchnia spania",
   "Pojemnik na pościel",
   "Tył mebla tapicerowany",
@@ -18,9 +20,12 @@ export const FILTERABLE_FEATURE_KEYS: string[] = [
   "Producent",
 ];
 
+export const MAX_FILTERABLE_FEATURE_KEYS = 30;
+const MAX_FEATURE_KEY_LENGTH = 100;
+
 export type FeatureFacetGroup = {
   slug: string; // część parametru: ?cecha_<slug>=
-  name: string; // kanoniczna nazwa PL z FILTERABLE_FEATURE_KEYS
+  name: string; // nazwa PL z listy kluczy (pisownia z listy)
   values: string[]; // surowe wartości PL — niosą URL i dopasowanie
 };
 
@@ -51,11 +56,10 @@ function featureEntries(features: unknown): { key: string; value: string }[] {
 // (pierwsza pisownia wygrywa); wartość z separatorem nie przeżyje rundy
 // przez URL — nie staje się filtrem. Grupy w kolejności listy, puste odpadają.
 export function collectFeatureFacets(
-  rows: { features: unknown }[]
+  rows: { features: unknown }[],
+  keys: readonly string[]
 ): FeatureFacetGroup[] {
-  const byNorm = new Map(
-    FILTERABLE_FEATURE_KEYS.map((k) => [normalizeOptionName(k), k])
-  );
+  const byNorm = new Map(keys.map((k) => [normalizeOptionName(k), k]));
   const groups = new Map<string, Map<string, string>>(); // canonical → norm(value) → value
   for (const row of rows) {
     for (const { key, value } of featureEntries(row.features)) {
@@ -71,13 +75,85 @@ export function collectFeatureFacets(
       if (!values.has(dedupe)) values.set(dedupe, value);
     }
   }
-  return FILTERABLE_FEATURE_KEYS.filter((k) => groups.has(k)).map((name) => ({
+  return keys.filter((k) => groups.has(k)).map((name) => ({
     slug: optionParamSlug(name),
     name,
     values: [...groups.get(name)!.values()].sort((a, b) =>
       a.localeCompare(b, "pl", { numeric: true })
     ),
   }));
+}
+
+// Surowa wartość z bazy/formularza → czysta lista kluczy: trim, max 100
+// znaków, bez pustych i nie-stringów, dedupe po normalizeOptionName
+// (pierwsza pisownia wygrywa), max 30 pozycji.
+export function normalizeFilterableKeys(raw: unknown): string[] {
+  return dedupeKeys(raw).slice(0, MAX_FILTERABLE_FEATURE_KEYS);
+}
+
+function dedupeKeys(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const key = item.trim().slice(0, MAX_FEATURE_KEY_LENGTH).trim();
+    if (!key) continue;
+    const norm = normalizeOptionName(key);
+    if (seen.has(norm)) continue;
+    seen.add(norm);
+    out.push(key);
+  }
+  return out;
+}
+
+// Lista do użycia w sklepie: pusta/uszkodzona → domyślne klucze.
+export function resolveFilterableKeys(raw: unknown): string[] {
+  const keys = normalizeFilterableKeys(raw);
+  return keys.length > 0 ? keys : [...DEFAULT_FILTERABLE_FEATURE_KEYS];
+}
+
+// Walidacja zapisu z panelu: sprawdza po dedupe, ale przed ucięciem do 30.
+export function validateFilterableKeys(
+  raw: unknown
+): { ok: true; keys: string[] } | { ok: false; error: string } {
+  const keys = dedupeKeys(raw);
+  if (keys.length === 0) {
+    return { ok: false, error: "Wybierz przynajmniej jeden parametr jako filtr" };
+  }
+  if (keys.length > MAX_FILTERABLE_FEATURE_KEYS) {
+    return { ok: false, error: `Maksymalnie ${MAX_FILTERABLE_FEATURE_KEYS} filtrów` };
+  }
+  return { ok: true, keys };
+}
+
+export type FeatureKeyStat = { key: string; products: number; values: number };
+
+// Statystyki kluczy parametrów z produktów (do wyboru w panelu): ile
+// produktów ma klucz i ile ma różnych wartości. Klucze po normalizeOptionName.
+export function collectFeatureKeyStats(
+  rows: { features: unknown }[]
+): FeatureKeyStat[] {
+  const stats = new Map<string, { key: string; products: number; values: Set<string> }>();
+  for (const row of rows) {
+    const seenInRow = new Set<string>();
+    for (const { key, value } of featureEntries(row.features)) {
+      const norm = normalizeOptionName(key);
+      let stat = stats.get(norm);
+      if (!stat) {
+        stat = { key, products: 0, values: new Set() };
+        stats.set(norm, stat);
+      }
+      if (!seenInRow.has(norm)) {
+        seenInRow.add(norm);
+        stat.products += 1;
+      }
+      stat.values.add(value.trim().toLowerCase());
+    }
+  }
+  return [...stats.values()]
+    .map((s) => ({ key: s.key, products: s.products, values: s.values.size }))
+    .sort((a, b) => b.products - a.products || a.key.localeCompare(b.key, "pl"));
 }
 
 // Projekcja grup na locale — value zostaje PL/surowe (niesie URL i filtr),

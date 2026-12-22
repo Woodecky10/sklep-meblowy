@@ -28,6 +28,7 @@ import type { Category, Product } from "./types";
 import {
   productMatchesFeatureFilters,
   collectFeatureFacets,
+  DEFAULT_FILTERABLE_FEATURE_KEYS,
   localizeFeatureFacets,
   type FeatureFacetGroup,
 } from "./feature-filter";
@@ -646,7 +647,7 @@ type FacetSource = {
 function facetsFromRows(rows: FacetSourceRow[]): FacetSource {
   return {
     optionGroups: collectOptionFacets(rows),
-    featureGroups: collectFeatureFacets(rows),
+    featureGroups: collectFeatureFacets(rows, DEFAULT_FILTERABLE_FEATURE_KEYS),
     dimensionBounds: collectDimensionBounds(rows),
   };
 }
