@@ -256,8 +256,21 @@ const przypadki: Przypadek[] = [
   {
     nazwa: "filtry sklepu",
     zapas: { options: [], dimensions: { width: null, depth: null, height: null }, features: [] },
-    tabele: { products: [produkt] },
+    tabele: {
+      products: [produkt],
+      store_settings: [{ filterable_feature_keys: ["Powierzchnia spania"] }],
+    },
     awaria: ["products"],
+    wywolaj: () => getFilterFacets("pl"),
+  },
+  {
+    nazwa: "filtry sklepu — lista filtrów z ustawień",
+    zapas: { options: [], dimensions: { width: null, depth: null, height: null }, features: [] },
+    tabele: {
+      products: [{ ...produkt, features: [{ key: "Kolor", value: "Szary" }] }],
+      store_settings: [{ filterable_feature_keys: ["Kolor"] }],
+    },
+    awaria: ["store_settings"],
     wywolaj: () => getFilterFacets("pl"),
   },
   {
