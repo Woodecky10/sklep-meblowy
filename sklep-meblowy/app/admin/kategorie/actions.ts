@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient, createClient } from "@/app/_lib/supabase/server";
 import { isAdmin, requireAdmin } from "@/app/_lib/admin";
 import { getAllCategories, invalidateCategoriesCache } from "@/app/_lib/categories";
-import { allowedParents } from "@/app/_lib/category-tree";
+import { allowedParents, type CategoryNode } from "@/app/_lib/category-tree";
 import { pluralForm } from "@/app/_lib/plural";
 import { fabricSizeIdFromForm } from "@/app/_lib/fabric-sizes";
 import {
@@ -113,16 +113,44 @@ async function readDefaultSizeId(
   };
 }
 
+// Slug jest unikalny w całym drzewie i nie zmienia się przy zmianie nazwy, więc
+// nową nazwę może blokować zupełnie inna kategoria („Narożniki” mają slug
+// "salon"). Wtedy dokładamy slug rodzica, a w ostateczności numer.
+function freeSlug(base: string, parentId: string | null, nodes: CategoryNode[]): string {
+  const taken = new Set(nodes.map((n) => n.slug));
+  if (!taken.has(base)) return base;
+
+  const parent = nodes.find((n) => n.id === parentId);
+  const stem = parent ? `${parent.slug}-${base}` : base;
+  if (!taken.has(stem)) return stem;
+
+  let i = 2;
+  while (taken.has(`${stem}-${i}`)) i++;
+  return `${stem}-${i}`;
+}
+
+const normalizeLabel = (label: string) => label.trim().toLocaleLowerCase("pl");
+
 export async function createCategory(formData: FormData): Promise<ActionResult> {
   await requireAdmin();
   const label = sanitizeLabel(formData.get("label"));
   if (label.length < 2) return { ok: false, error: "Nazwa kategorii jest za krótka" };
 
   const slugInput = sanitizeLabel(formData.get("slug"));
-  const slug = slugInput ? toSlug(slugInput) : toSlug(label);
-  if (!slug) return { ok: false, error: "Nie udało się wygenerować sluga" };
+  const baseSlug = toSlug(slugInput || label);
+  if (!baseSlug) return { ok: false, error: "Nie udało się wygenerować sluga" };
 
   const parentId = parseParentId(formData.get("parent_id"));
+  const nodes = await getAllCategories();
+  // Slug wpisany ręcznie zostaje dokładnie taki, jak chciał admin.
+  const slug = slugInput ? baseSlug : freeSlug(baseSlug, parentId, nodes);
+  // Bez tego automatyczny slug przepuściłby dwukrotne dodanie tej samej kategorii.
+  const twin = nodes.find(
+    (n) => n.parent_id === parentId && normalizeLabel(n.label) === normalizeLabel(label)
+  );
+  if (!slugInput && twin) {
+    return { ok: false, error: `Kategoria „${twin.label}” już jest w tym miejscu` };
+  }
   const labelDe = sanitizeOptionalLabel(formData.get("label_de"));
   const sortOrder = parseInteger(formData.get("sort_order"));
   const crossSellCategories = formData
@@ -146,8 +174,15 @@ export async function createCategory(formData: FormData): Promise<ActionResult> 
   } as never);
 
   if (error) {
-    if (error.code === "23505")
-      return { ok: false, error: `Kategoria o slug "${slug}" już istnieje` };
+    if (error.code === "23505") {
+      const owner = nodes.find((n) => n.slug === slug);
+      return {
+        ok: false,
+        error: owner
+          ? `Adres "${slug}" jest już zajęty przez kategorię „${owner.label}”. Zostaw pole „Slug” puste — adres dobierze się sam.`
+          : `Adres "${slug}" został właśnie zajęty — odśwież stronę i spróbuj ponownie.`,
+      };
+    }
     // FK parent_id: rodzic zniknął między wyrenderowaniem formularza a
     // zapisem (np. druga zakładka panelu usunęła go w tle). Bez tego admin
     // dostaje surowy błąd Postgresa ("insert or update on table categories

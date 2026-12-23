@@ -137,7 +137,56 @@ describe("createCategory — FK 23503 na parent_id", () => {
 
     const res = await createCategory(formData({ label: "Sofy", slug: "sofy" }));
 
-    expect(res).toEqual({ ok: false, error: 'Kategoria o slug "sofy" już istnieje' });
+    expect(res).toEqual({
+      ok: false,
+      error:
+        'Adres "sofy" jest już zajęty przez kategorię „Sofy”. Zostaw pole „Slug” puste — adres dobierze się sam.',
+    });
+  });
+});
+
+// 2026-12-23: „Narożniki” mają historyczny slug "salon", więc dodanie „Salon”
+// pod „Pomieszczenia” kończyło się komunikatem, że kategoria już istnieje.
+describe("createCategory — wolny slug, gdy adres z nazwy jest zajęty", () => {
+  const insertedSlug = () =>
+    (current.ops.find((o) => o.op === "insert")?.args[0] as { slug: string } | undefined)?.slug;
+
+  beforeEach(() => {
+    allNodes = [
+      node({ id: "m", slug: "meble", label: "Meble" }),
+      node({ id: "n", slug: "salon", label: "Narożniki", parent_id: "m" }),
+      node({ id: "p", slug: "pomieszczenia", label: "Pomieszczenia" }),
+    ];
+    current = makeClient({ tables: { categories: [{}] } });
+  });
+
+  it("adres zajęty przez inną kategorię → przedrostek rodzica", async () => {
+    const res = await createCategory(formData({ label: "Salon", parent_id: "p" }));
+    expect(res).toEqual({ ok: true, message: 'Kategoria "Salon" dodana' });
+    expect(insertedSlug()).toBe("pomieszczenia-salon");
+  });
+
+  it("przedrostek też zajęty → kolejny numer", async () => {
+    allNodes.push(node({ id: "x", slug: "pomieszczenia-salon", label: "Inna" }));
+    await createCategory(formData({ label: "Salon", parent_id: "p" }));
+    expect(insertedSlug()).toBe("pomieszczenia-salon-2");
+  });
+
+  it("bez rodzica → sam numer", async () => {
+    await createCategory(formData({ label: "Salon" }));
+    expect(insertedSlug()).toBe("salon-2");
+  });
+
+  it("adres wolny → bez zmian", async () => {
+    await createCategory(formData({ label: "Jadalnia", parent_id: "p" }));
+    expect(insertedSlug()).toBe("jadalnia");
+  });
+
+  it("ta sama nazwa w tym samym miejscu → błąd, bez zapisu", async () => {
+    allNodes.push(node({ id: "s", slug: "pomieszczenia-salon", label: "Salon", parent_id: "p" }));
+    const res = await createCategory(formData({ label: " salon ", parent_id: "p" }));
+    expect(res).toEqual({ ok: false, error: "Kategoria „Salon” już jest w tym miejscu" });
+    expect(insertedSlug()).toBeUndefined();
   });
 });
 
