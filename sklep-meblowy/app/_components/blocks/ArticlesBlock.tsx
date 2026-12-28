@@ -51,7 +51,7 @@ export default function ArticlesBlock({
                 <p className="text-[var(--muted)] line-clamp-3 flex-1">{item.excerpt}</p>
               )}
               <span className="text-sm font-semibold text-[var(--color-gold)] mt-auto">
-                {t.common.readMore} <span aria-hidden="true">→</span>
+                {item.cta_label ?? t.common.readMore} <span aria-hidden="true">→</span>
               </span>
             </div>
           </a>

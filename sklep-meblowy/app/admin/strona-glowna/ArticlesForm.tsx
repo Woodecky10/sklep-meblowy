@@ -19,6 +19,8 @@ type Tile = {
   excerpt_de: string;
   image_url: string;
   href: string;
+  cta_label: string;
+  cta_label_de: string;
 };
 
 const MAX_TILES = 20;
@@ -88,6 +90,8 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
         excerpt_de: cs(o.excerpt_de),
         image_url: cs(o.image_url),
         href: cs(o.href),
+        cta_label: cs(o.cta_label),
+        cta_label_de: cs(o.cta_label_de),
       };
     })
   );
@@ -124,8 +128,8 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
         await updateContentBlock(block.id, {
           heading,
           heading_de: headingDe,
-          items: items.map(({ title, title_de, excerpt, excerpt_de, image_url, href }) => ({
-            title, title_de, excerpt, excerpt_de, image_url, href,
+          items: items.map(({ title, title_de, excerpt, excerpt_de, image_url, href, cta_label, cta_label_de }) => ({
+            title, title_de, excerpt, excerpt_de, image_url, href, cta_label, cta_label_de,
           })),
         })
       );
@@ -163,6 +167,12 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
             </Field>
             <Field label="Krótki opis (DE)">
               <textarea value={item.excerpt_de} onChange={(e) => setItem(item.key, { excerpt_de: e.target.value })} rows={3} maxLength={300} className={inputCls} />
+            </Field>
+            <Field label="Tekst przycisku" hint="Zostaw puste — pokaże się „Czytaj dalej”.">
+              <input value={item.cta_label} onChange={(e) => setItem(item.key, { cta_label: e.target.value })} maxLength={200} className={inputCls} placeholder="Czytaj dalej" />
+            </Field>
+            <Field label="Tekst przycisku (DE)">
+              <input value={item.cta_label_de} onChange={(e) => setItem(item.key, { cta_label_de: e.target.value })} maxLength={200} className={inputCls} placeholder="Weiterlesen" />
             </Field>
             <Field label="Link do artykułu" required>
               <input
@@ -209,7 +219,7 @@ export function ArticlesForm({ block, onResult }: BlockFormProps) {
         onClick={() => {
           setItems((prev) => [
             ...prev,
-            { key: nextKey++, title: "", title_de: "", excerpt: "", excerpt_de: "", image_url: "", href: "" },
+            { key: nextKey++, title: "", title_de: "", excerpt: "", excerpt_de: "", image_url: "", href: "", cta_label: "", cta_label_de: "" },
           ]);
           markDirty();
         }}

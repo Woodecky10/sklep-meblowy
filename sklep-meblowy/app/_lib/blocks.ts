@@ -207,6 +207,8 @@ export type ArticleTile = {
   excerpt: string | null;
   image_url: string | null;
   href: string;
+  // null = domyślne „Czytaj dalej” ze słownika
+  cta_label: string | null;
 };
 export type LocalizedArticlesContent = {
   heading: string | null;
@@ -373,7 +375,13 @@ export function localizeBlock(row: PageBlockRow, locale: Locale): LocalizedBlock
           const title = pickLoc(o, "title", locale);
           const href = s(o.href);
           if (!title || !href || !isSafeHref(href)) return null;
-          return { title, excerpt: pickLoc(o, "excerpt", locale), image_url: s(o.image_url), href };
+          return {
+            title,
+            excerpt: pickLoc(o, "excerpt", locale),
+            image_url: s(o.image_url),
+            href,
+            cta_label: pickLoc(o, "cta_label", locale),
+          };
         })
         .filter((x): x is ArticleTile => x !== null);
       return { ...base, type: "articles", content: { heading: pickLoc(c, "heading", locale), items } };
@@ -587,9 +595,10 @@ export function validateBlockContent(
         const io = it as Record<string, unknown>;
         const title = locPair(io, "title", MAX_SHORT);
         const excerpt = locPair(io, "excerpt", MAX_EXCERPT);
+        const cta = locPair(io, "cta_label", MAX_SHORT);
         const imageUrl = cleanStr(io.image_url, 1000);
         const href = cleanStr(io.href, 500);
-        if (!title.title && !title.title_de && !excerpt.excerpt && !excerpt.excerpt_de && !imageUrl && !href) {
+        if (Object.keys({ ...title, ...excerpt, ...cta }).length === 0 && !imageUrl && !href) {
           continue; // całkiem pusty kafelek
         }
         const n = i + 1;
@@ -601,7 +610,7 @@ export function validateBlockContent(
         if (imageUrl && !isSafeHref(imageUrl)) {
           return { ok: false, error: `Kafelek ${n}: adres zdjęcia musi zaczynać się od / albo https://` };
         }
-        items.push({ ...title, ...excerpt, ...(imageUrl ? { image_url: imageUrl } : {}), href });
+        items.push({ ...title, ...excerpt, ...cta, ...(imageUrl ? { image_url: imageUrl } : {}), href });
       }
       if (items.length === 0) return { ok: false, error: "Dodaj przynajmniej jeden kafelek" };
       if (items.length > MAX_ITEMS) return { ok: false, error: `Maksymalnie ${MAX_ITEMS} kafelków` };

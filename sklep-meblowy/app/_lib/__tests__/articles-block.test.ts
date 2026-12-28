@@ -13,6 +13,7 @@ const tile = (over: Partial<ArticleTile> = {}): ArticleTile => ({
   excerpt: "Opis",
   image_url: "https://x.pl/a.jpg",
   href: "/a",
+  cta_label: null,
   ...over,
 });
 
@@ -72,6 +73,12 @@ describe("ArticlesBlock", () => {
     expect(pl).toContain("Czytaj dalej");
     expect(pl).toContain('<span aria-hidden="true">→</span>');
     expect(render([tile()], "de")).toContain("Weiterlesen");
+  });
+
+  it("własny tekst przycisku zastępuje domyślny", () => {
+    const html = render([tile({ cta_label: "Zobacz poradnik" })]);
+    expect(html).toContain('Zobacz poradnik <span aria-hidden="true">→</span>');
+    expect(html).not.toContain("Czytaj dalej");
   });
 
   it("bez kafelków nie renderuje nic", () => {
