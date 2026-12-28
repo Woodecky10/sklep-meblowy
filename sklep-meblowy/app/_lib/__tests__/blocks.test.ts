@@ -403,23 +403,31 @@ describe("blok articles", () => {
   });
   it("localizeBlock: DE z fallbackiem PL, pomija kafelki bez tytułu, linku albo z niebezpiecznym linkiem", () => {
     const r = row({ heading: "Blog", items: [
-      { title: "A", title_de: "A-de", excerpt: "opis", href: "/a", image_url: "https://x/1.jpg" },
+      { title: "A", title_de: "A-de", excerpt: "opis", href: "/a", image_url: "https://x/1.jpg", cta_label: "Zobacz", cta_label_de: "Ansehen" },
       { title: "B", href: "https://zew.pl/b" },
       { title: "bez linku" },
       { href: "/bez-tytulu" },
       { title: "zly", href: "javascript:alert(1)" },
     ] });
     expect(localizeBlock(r, "pl")).toEqual({ id: "a", visible: true, type: "articles", content: { heading: "Blog", items: [
-      { title: "A", excerpt: "opis", image_url: "https://x/1.jpg", href: "/a" },
-      { title: "B", excerpt: null, image_url: null, href: "https://zew.pl/b" },
+      { title: "A", excerpt: "opis", image_url: "https://x/1.jpg", href: "/a", cta_label: "Zobacz" },
+      { title: "B", excerpt: null, image_url: null, href: "https://zew.pl/b", cta_label: null },
     ] } });
-    expect((localizeBlock(r, "de") as { content: { items: ArticleTile[] } }).content.items[0].title).toBe("A-de");
+    expect((localizeBlock(r, "de") as { content: { items: ArticleTile[] } }).content.items[0]).toMatchObject({ title: "A-de", cta_label: "Ansehen" });
   });
   it("validateBlockContent: przycina, pomija całkiem puste kafelki, zapisuje tylko istniejące pola", () => {
     expect(validateBlockContent("articles", { heading: " Blog ", items: [
       { title: " A ", title_de: "", excerpt: " opis ", excerpt_de: "", image_url: "", href: " /a " },
       { title: "", title_de: "", excerpt: "", excerpt_de: "", image_url: "", href: "" },
     ] })).toEqual({ ok: true, content: { heading: "Blog", items: [{ title: "A", excerpt: "opis", href: "/a" }] } });
+  });
+  it("validateBlockContent: tekst przycisku przycięty, pusty nie jest zapisywany", () => {
+    expect(validateBlockContent("articles", { items: [
+      { title: "A", href: "/a", cta_label: " Zobacz ", cta_label_de: "" },
+      { title: "B", href: "/b", cta_label: "  " },
+    ] })).toEqual({ ok: true, content: { items: [{ title: "A", href: "/a", cta_label: "Zobacz" }, { title: "B", href: "/b" }] } });
+    expect(validateBlockContent("articles", { items: [{ cta_label: "Zobacz" }] }))
+      .toEqual({ ok: false, error: "Kafelek 1: brakuje tytułu" });
   });
   it("validateBlockContent: błędy z numerem kafelka", () => {
     expect(validateBlockContent("articles", { items: [{ title: "A", href: "/a" }, { title: "B", href: "" }] }))
