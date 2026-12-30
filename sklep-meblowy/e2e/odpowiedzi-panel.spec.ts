@@ -39,7 +39,8 @@ for (const screen of [
     await open.click();
     const field = main.getByLabel(screen.field);
     await expect(field).toBeVisible();
-    await main.getByRole("button", { name: "Anuluj" }).click();
+    // exact: w Próbkach obok jest „Anuluj zamówienie”.
+    await main.getByRole("button", { name: "Anuluj", exact: true }).click();
     await expect(field).toHaveCount(0);
   });
 }
