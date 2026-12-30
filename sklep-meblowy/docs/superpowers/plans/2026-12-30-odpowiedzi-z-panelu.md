@@ -177,4 +177,13 @@ notify pgrst, 'reload schema';
 
 ## STAN WYKONANIA
 
-Nic nie zaczęte (2026-12-30).
+**2026-12-30:** Taski 1–3 gotowe na gałęzi `feat/odpowiedzi-z-panelu` (`ec358a6`, `df416d7`, `7d6381a`), poprawki po recenzji końcowej `7bfa417`. Vitest 2434/2434, tsc i eslint czyste. Wygląd i pole odpowiedzi sprawdzone na buildzie z danymi przykładowymi i zablokowaną siecią.
+
+Zostało z Taska 4: migracja 90 na produkcji, sprawdzenie embedów kluczem service role przez REST, e2e `odpowiedzi-panel`, PR i merge, próba na żywo.
+
+Świadomie odłożone:
+- Klucz idempotencji Resend: gdy Resend przyjmie maila, ale jego odpowiedź zginie, panel powie „nie wysłano” i klient może dostać go dwa razy.
+- Brak ostrzeżenia, gdy dwie osoby odpowiadają na tę samą wiadomość.
+- Gdy zawiedzie sama zmiana statusu, komunikat mówi, że odpowiedź się nie zapisała, choć jest w bazie.
+- Nieużywane `countUnseenStatusChanges`, ucięte emoji w podglądzie skrzynki.
+- Adres `mailto:` w panelu próbek.
