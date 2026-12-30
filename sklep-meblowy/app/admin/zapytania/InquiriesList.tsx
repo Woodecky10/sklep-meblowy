@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { updateInquiryStatus, deleteInquiry, replyToInquiry } from "./actions";
 import ReplyBox from "../_shared/ReplyBox";
 import { useConfirm } from "@/app/_context/ConfirmContext";
@@ -29,6 +30,14 @@ export default function InquiriesList({
   initialInquiries: InquiryWithReplies[];
 }) {
   const [inquiries, setInquiries] = useState<InquiryWithReplies[]>(initialInquiries);
+  // Świeże dane z serwera (powrót na stronę, nowe zgłoszenie, odświeżenie)
+  // zastępują stan — inaczej lista pokazuje wysłaną sprawę jako bez odpowiedzi.
+  const [prevInitial, setPrevInitial] = useState(initialInquiries);
+  if (initialInquiries !== prevInitial) {
+    setPrevInitial(initialInquiries);
+    setInquiries(initialInquiries);
+  }
+  const router = useRouter();
   const [filter, setFilter] = useState<InquiryStatus | "all">("all");
   const [toast, setToast] = useState<Toast>(null);
 
@@ -117,10 +126,20 @@ export default function InquiriesList({
                 setInquiries((prev) =>
                   prev.map((x) =>
                     x.id === inq.id
-                      ? { ...x, status: "replied", replies: [...x.replies, reply] }
+                      ? {
+                          ...x,
+                          status: "replied",
+                          // Świeże dane z serwera mogły już przynieść tę odpowiedź.
+                          replies: x.replies.some((r) => r.id === reply.id)
+                            ? x.replies
+                            : [...x.replies, reply],
+                        }
                       : x
                   )
                 );
+                // Admin mógł wyjść i wrócić w trakcie wysyłki: wtedy to stan
+                // odmontowanej listy, a nową uzupełni dopiero odświeżenie.
+                router.refresh();
               }}
               onReplyError={(message) => showToast({ type: "error", message })}
               onChangeStatus={async (status) => {

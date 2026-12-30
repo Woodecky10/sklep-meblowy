@@ -1,6 +1,18 @@
+import { Fragment } from "react";
 import { Hr, Text } from "@react-email/components";
 import type { MailBranding } from "../branding";
 import { MailButton, MailLayout } from "./_Layout";
+
+// Podział linii jako <br />: Outlook dla Windows i Samsung Email ignorują
+// `white-space: pre-wrap`.
+function withBreaks(text: string) {
+  return text.split(/\r?\n/).map((line, i) => (
+    <Fragment key={i}>
+      {i > 0 && <br />}
+      {line}
+    </Fragment>
+  ));
+}
 
 // Odpowiedź sklepu na zapytanie albo reklamację, do klienta. Zawsze PL —
 // sklep działa dziś tylko po polsku, a treść pisze właścicielka.
@@ -23,14 +35,10 @@ export function CustomerReply({
   orderUrl?: string;
 }) {
   const c = branding.colors;
-  const paragraph = {
-    fontSize: "14px",
-    lineHeight: "1.6",
-    whiteSpace: "pre-wrap" as const,
-  };
+  const paragraph = { fontSize: "14px", lineHeight: "1.6" };
   return (
     <MailLayout branding={branding} locale="pl" preview={preview} heading={heading}>
-      <Text style={{ ...paragraph, color: c.fg, margin: "0 0 24px" }}>{body}</Text>
+      <Text style={{ ...paragraph, color: c.fg, margin: "0 0 24px" }}>{withBreaks(body)}</Text>
 
       {orderUrl ? (
         <MailButton branding={branding} href={orderUrl}>
@@ -45,7 +53,7 @@ export function CustomerReply({
       <Hr style={{ borderColor: c.border, margin: "16px 0" }} />
 
       <Text style={{ color: c.muted, fontSize: "14px", margin: "0 0 8px" }}>{quoteLabel}</Text>
-      <Text style={{ ...paragraph, color: c.muted, margin: 0 }}>{quote}</Text>
+      <Text style={{ ...paragraph, color: c.muted, margin: 0 }}>{withBreaks(quote)}</Text>
     </MailLayout>
   );
 }

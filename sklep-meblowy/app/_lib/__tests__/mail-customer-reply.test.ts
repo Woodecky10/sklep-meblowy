@@ -45,6 +45,8 @@ const ZAPYTANIE = {
 const ODPOWIEDZ = "Tak, jest.\nPozdrawiamy";
 
 const sent = () => sendMailMock.mock.calls[0][0];
+// React wstawia `<!-- -->` między sąsiednie teksty — do porównań je wycinamy.
+const sentText = () => (sent().html as string).replaceAll("<!-- -->", "");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -72,8 +74,7 @@ describe("sendInquiryReply", () => {
     await sendInquiryReply(ZAPYTANIE, ODPOWIEDZ);
     const { html } = sent();
     expect(html).toContain("Odpowiedź na Twoją wiadomość");
-    expect(html).toContain(ODPOWIEDZ);
-    expect(html).toContain("pre-wrap");
+    expect(sentText()).toContain("Tak, jest.<br/>Pozdrawiamy");
     expect(html).toContain("Masz jeszcze pytania? Odpowiedz na tego maila.");
     expect(html).toContain("Twoja wiadomość z 28.12.2026:");
     expect(html).toContain("Czy jest dostępny w zieleni?");
@@ -99,13 +100,24 @@ describe("sendInquiryReply", () => {
     );
   });
 
+  // Outlook i Samsung Email ignorują `pre-wrap`, więc podział musi być w HTML.
+  it("łamie linie przez <br/> i zostawia puste linie między akapitami", async () => {
+    await sendInquiryReply(
+      { ...ZAPYTANIE, message: "Dzień dobry,\r\n\r\nczy jest w zieleni?" },
+      "Akapit pierwszy.\n\nAkapit drugi."
+    );
+    expect(sentText()).toContain("Akapit pierwszy.<br/><br/>Akapit drugi.");
+    expect(sentText()).toContain("Dzień dobry,<br/><br/>czy jest w zieleni?");
+    expect(sent().html).not.toContain("pre-wrap");
+  });
+
   it("koduje HTML z odpowiedzi i z wiadomości klienta", async () => {
     await sendInquiryReply(
-      { ...ZAPYTANIE, message: "<script>klient</script>" },
-      "<script>sklep</script>"
+      { ...ZAPYTANIE, message: "linia\n<script>klient</script>" },
+      "linia\n<script>sklep</script>"
     );
-    expect(sent().html).toContain("&lt;script&gt;klient&lt;/script&gt;");
-    expect(sent().html).toContain("&lt;script&gt;sklep&lt;/script&gt;");
+    expect(sentText()).toContain("linia<br/>&lt;script&gt;klient&lt;/script&gt;");
+    expect(sentText()).toContain("linia<br/>&lt;script&gt;sklep&lt;/script&gt;");
     expect(sent().html).not.toContain("<script");
   });
 });
@@ -118,7 +130,7 @@ describe("sendIssueReply", () => {
     expect(sent()).not.toHaveProperty("replyTo");
     const { html } = sent();
     expect(html).toContain("Odpowiedź na Twoje zgłoszenie");
-    expect(html).toContain(ODPOWIEDZ);
+    expect(sentText()).toContain("Tak, jest.<br/>Pozdrawiamy");
     expect(html).toContain("Noga od stołu jest pęknięta.");
     expect(html).toContain('href="https://sklep.example.com/konto/zamowienia/o1#zgloszenia"');
     expect(html).toContain("Zobacz w swoim koncie");

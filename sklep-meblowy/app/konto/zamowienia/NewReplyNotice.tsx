@@ -7,6 +7,7 @@ import { markRepliesSeen } from "./actions";
 // Komunikat „masz nową odpowiedź" na karcie zamówienia. Mechanika jak w
 // StatusChangeNotice (tam uzasadnienie): stoi na stronie ZAWSZE, „obejrzane"
 // zapisuje efekt w przeglądarce, a po odświeżeniu trasy zostaje do końca wizyty.
+// Pokazuje się także wtedy, gdy odpowiedź przyszła już przy otwartej stronie.
 export default function NewReplyNotice({
   orderId,
   replyIds,
@@ -18,7 +19,8 @@ export default function NewReplyNotice({
   title: string;
   linkLabel: string;
 }) {
-  const [show] = useState(replyIds.length > 0);
+  const [show, setShow] = useState(replyIds.length > 0);
+  if (!show && replyIds.length > 0) setShow(true);
   const router = useRouter();
   // Napis, nie tablica: każdy render z serwera daje nową tablicę, a efekt ma
   // ruszyć tylko dla innego zestawu odpowiedzi.

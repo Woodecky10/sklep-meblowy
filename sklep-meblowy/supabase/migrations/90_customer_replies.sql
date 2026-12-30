@@ -13,7 +13,10 @@ create table if not exists public.customer_replies (
 create index if not exists customer_replies_inquiry_idx on public.customer_replies (inquiry_id);
 create index if not exists customer_replies_issue_idx   on public.customer_replies (issue_id);
 
--- Wyłącznie service role (omija RLS). Bez polityk i bez grantów dla klienta.
+-- Wyłącznie service role. Bez polityk i bez grantów dla klienta. Grant dla
+-- service_role jest jawny: Supabase nie nadaje już domyślnie praw rolom API do
+-- nowych tabel, a ominięcie RLS grantu nie zastępuje.
 alter table public.customer_replies enable row level security;
 revoke all on public.customer_replies from anon, authenticated;
+grant select, insert, update, delete on public.customer_replies to service_role;
 notify pgrst, 'reload schema';

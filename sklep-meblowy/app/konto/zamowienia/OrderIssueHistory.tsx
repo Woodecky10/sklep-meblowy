@@ -74,7 +74,7 @@ export default function OrderIssueHistory({
                 key={reply.id}
                 className="bg-[var(--bg)] border border-[var(--border)] rounded-lg px-4 py-3"
               >
-                <p className="font-sans uppercase tracking-widest text-[10px] text-[var(--color-gold)] mb-1">
+                <p className="font-sans uppercase tracking-widest text-[10px] text-[var(--color-gold-text)] mb-1">
                   {c.reply} · {date(reply.created_at)}
                 </p>
                 <p className="text-sm text-[var(--fg)] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">

@@ -154,6 +154,15 @@ describe("markRepliesSeen", () => {
     expect(calls("orders")).toContainEqual(["eq", "id", ORDER]);
     expect(calls("orders")).toContainEqual(["eq", "user_id", "u1"]);
     expect(queries.map((q) => q.table)).toEqual(["orders"]);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each(["orders", "order_issues"])("błąd odczytu %s → false i log", async (table) => {
+    results[table] = fail("500");
+
+    expect(await markRepliesSeen(ORDER, [REPLY])).toBe(false);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("[konto]"), "boom 500");
+    expect(calls("customer_replies")).toEqual([]);
   });
 
   it("własne → zapis tylko po podanych id, z tego zamówienia i nieobejrzanych", async () => {

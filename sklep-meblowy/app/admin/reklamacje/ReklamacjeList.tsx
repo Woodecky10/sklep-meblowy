@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { setOrderIssueStatus, deleteOrderIssue, replyToOrderIssue } from "./actions";
@@ -32,6 +33,14 @@ export default function ReklamacjeList({
   initialIssues: AdminOrderIssueWithReplies[];
 }) {
   const [issues, setIssues] = useState<AdminOrderIssueWithReplies[]>(initialIssues);
+  // Świeże dane z serwera (powrót na stronę, nowe zgłoszenie, odświeżenie)
+  // zastępują stan — inaczej lista pokazuje wysłaną sprawę jako bez odpowiedzi.
+  const [prevInitial, setPrevInitial] = useState(initialIssues);
+  if (initialIssues !== prevInitial) {
+    setPrevInitial(initialIssues);
+    setIssues(initialIssues);
+  }
+  const router = useRouter();
   const [filter, setFilter] = useState<OrderIssueStatus | "all">("all");
   const [toast, setToast] = useState<Toast>(null);
 
@@ -110,10 +119,20 @@ export default function ReklamacjeList({
                 setIssues((prev) =>
                   prev.map((x) =>
                     x.id === issue.id
-                      ? { ...x, status: "replied", replies: [...x.replies, reply] }
+                      ? {
+                          ...x,
+                          status: "replied",
+                          // Świeże dane z serwera mogły już przynieść tę odpowiedź.
+                          replies: x.replies.some((r) => r.id === reply.id)
+                            ? x.replies
+                            : [...x.replies, reply],
+                        }
                       : x
                   )
                 );
+                // Admin mógł wyjść i wrócić w trakcie wysyłki: wtedy to stan
+                // odmontowanej listy, a nową uzupełni dopiero odświeżenie.
+                router.refresh();
               }}
               onReplyError={(message) => showToast({ type: "error", message })}
               onChangeStatus={async (status) => {
@@ -228,7 +247,7 @@ function Row({
         </select>
         <button
           onClick={async () => {
-            if (!(await confirm({ message: "Usunąć to zgłoszenie? Tej operacji nie da się cofnąć.", danger: true }))) return;
+            if (!(await confirm({ message: "Usunąć to zgłoszenie? Zniknie razem z odpowiedziami, także z konta klienta. Tej operacji nie da się cofnąć.", danger: true }))) return;
             startDeleteTransition(() => onDelete());
           }}
           disabled={pendingDelete}

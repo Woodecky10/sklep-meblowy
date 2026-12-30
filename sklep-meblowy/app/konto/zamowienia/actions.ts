@@ -276,15 +276,21 @@ export async function markRepliesSeen(orderId: string, replyIds: string[]): Prom
   if (!user) return false;
 
   const admin = await createAdminClient();
-  const { data: order } = await admin
+  // Cudze zamówienie to brak wiersza bez błędu — do logu idą tylko awarie bazy.
+  const { data: order, error: orderError } = await admin
     .from("orders")
     .select("id")
     .eq("id", orderId)
     .eq("user_id", user.id)
     .maybeSingle();
+  if (orderError) console.error("[konto] odczyt zamówienia nieudany:", orderError.message);
   if (!order) return false;
 
-  const { data: issues } = await admin.from("order_issues").select("id").eq("order_id", orderId);
+  const { data: issues, error: issuesError } = await admin
+    .from("order_issues")
+    .select("id")
+    .eq("order_id", orderId);
+  if (issuesError) console.error("[konto] odczyt zgłoszeń nieudany:", issuesError.message);
   const issueIds = ((issues ?? []) as { id: string }[]).map((i) => i.id);
   if (issueIds.length === 0) return false;
 
