@@ -27,6 +27,7 @@ const REPLY_TEXTS = {
   again: "Odpowiedz ponownie",
   field: "Odpowiedź do klienta",
   submit: "Wyślij odpowiedź",
+  sent: "Wysłano",
 };
 
 const boxes = new Map<string, BoxState>();
@@ -139,7 +140,7 @@ export default function ReplyBox({
               className="border-l-2 border-[var(--color-gold)] pl-3 flex flex-col gap-1"
             >
               <span className="text-xs text-[var(--muted)]">
-                Wysłano {dateFormat.format(new Date(reply.created_at))}
+                {texts.sent} {dateFormat.format(new Date(reply.created_at))}
               </span>
               <p className="text-sm text-[var(--fg)] whitespace-pre-wrap leading-relaxed">
                 {reply.body}

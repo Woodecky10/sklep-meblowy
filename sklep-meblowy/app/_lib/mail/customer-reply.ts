@@ -35,6 +35,7 @@ async function sendReply(mail: {
   subject: string;
   heading: string;
   body: string;
+  replyHint?: string;
   quoteLabel: string;
   quote: string;
   orderUrl?: string;
@@ -47,6 +48,7 @@ async function sendReply(mail: {
         heading: mail.heading,
         preview: oneLine(mail.body).slice(0, 100),
         body: mail.body,
+        replyHint: mail.replyHint,
         quoteLabel: mail.quoteLabel,
         quote: mail.quote,
         orderUrl: mail.orderUrl,
@@ -102,6 +104,7 @@ export async function sendSampleMessage(
     subject: `Wiadomość w sprawie zamówienia próbek ${shortSampleOrderRef(order.id)}`,
     heading: "Wiadomość w sprawie Twoich próbek",
     body,
+    replyHint: "Aby odpisać, odpowiedz na tego maila.",
     quoteLabel: items ? `${name}:` : name,
     quote: items,
   });

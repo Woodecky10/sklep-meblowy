@@ -46,3 +46,8 @@
 ### Task 3: Wdrożenie (za zgodą)
 
 - [ ] Migracja 91 na produkcji + wpis w rejestrze, odczyt listy próbek przez REST, e2e na lokalnym buildzie, PR, merge, kontrola po wdrożeniu.
+
+## STAN WYKONANIA (2026-12-30)
+
+Taski 1 i 2 gotowe, recenzja końcowa bez uwag blokujących. Task 3 (migracja 91, PR, merge) czeka na zgodę.
+Odłożone: brak testu, że `getSampleOrderById` nie czyta `customer_replies`.

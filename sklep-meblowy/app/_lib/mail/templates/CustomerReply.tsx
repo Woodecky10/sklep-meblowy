@@ -22,6 +22,7 @@ export function CustomerReply({
   heading,
   preview,
   body,
+  replyHint = "Masz jeszcze pytania? Odpowiedz na tego maila.",
   quoteLabel,
   quote,
   orderUrl,
@@ -30,6 +31,7 @@ export function CustomerReply({
   heading: string;
   preview: string;
   body: string;
+  replyHint?: string;
   quoteLabel: string;
   // Puste tylko przy zamówieniu próbek bez zapisanych pozycji.
   quote: string;
@@ -49,7 +51,7 @@ export function CustomerReply({
       ) : null}
 
       <Text style={{ color: c.fg, fontSize: "14px", margin: "24px 0 0" }}>
-        Masz jeszcze pytania? Odpowiedz na tego maila.
+        {replyHint}
       </Text>
 
       <Hr style={{ borderColor: c.border, margin: "16px 0" }} />

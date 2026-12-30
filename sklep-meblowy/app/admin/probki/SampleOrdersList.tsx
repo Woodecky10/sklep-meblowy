@@ -48,6 +48,8 @@ const MESSAGE_TEXTS = {
   again: "Napisz ponownie",
   field: "Wiadomość do klienta",
   submit: "Wyślij wiadomość",
+  // Samo „Wysłano” znaczy na tej karcie nadanie paczki.
+  sent: "Wiadomość wysłana",
 };
 
 const TONE_RING: Record<NonNullable<(typeof SAMPLE_GROUPS)[SampleGroupKey]["tone"]>, string> = {

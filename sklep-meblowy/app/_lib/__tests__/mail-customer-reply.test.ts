@@ -190,6 +190,9 @@ describe("sendSampleMessage", () => {
     expect(sentText()).toContain("Tak, jest.<br/>Pozdrawiamy");
     expect(sentText()).toContain("Zamówienie próbek A1B2C3D4 z 28.12.2026:");
     expect(sentText()).toContain("Riviera 16<br/>Monolith 84");
+    // To sklep pyta klienta, więc „Masz jeszcze pytania?” by tu nie pasowało.
+    expect(sentText()).toContain("Aby odpisać, odpowiedz na tego maila.");
+    expect(sentText()).not.toContain("Masz jeszcze pytania?");
     expect(sentText()).not.toContain("/konto/");
   });
 
