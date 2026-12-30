@@ -9,6 +9,7 @@
 // zobaczyłby tu pustkę — bez błędu, po cichu.
 import "server-only";
 
+import { sortReplies, type CustomerReply } from "./customer-replies";
 import { createAdminClient } from "./supabase/server";
 import {
   SAMPLE_FREE_LIMIT,
@@ -29,6 +30,8 @@ import type {
 type AdminClient = Awaited<ReturnType<typeof createAdminClient>>;
 
 export type SampleOrderWithItems = SampleOrder & { items: SampleOrderItem[] };
+// Tylko lista w panelu: z wiadomościami, które sklep wysłał do klienta.
+export type SampleOrderWithReplies = SampleOrderWithItems & { replies: CustomerReply[] };
 
 export type CreateSampleOrderInput = {
   userId: string;
@@ -242,11 +245,11 @@ export async function createSampleOrder(input: CreateSampleOrderInput) {
   }
 }
 
-export async function getSampleOrders(): Promise<SampleOrderWithItems[]> {
+export async function getSampleOrders(): Promise<SampleOrderWithReplies[]> {
   const supabase = await createAdminClient();
   const { data, error } = await supabase
     .from("sample_orders")
-    .select("*, items:sample_order_items(*)")
+    .select("*, items:sample_order_items(*), replies:customer_replies(id, body, created_at)")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -255,7 +258,10 @@ export async function getSampleOrders(): Promise<SampleOrderWithItems[]> {
     console.error("[probki] odczyt zamowien nieudany:", error.message);
     return [];
   }
-  return (data ?? []) as SampleOrderWithItems[];
+  return ((data ?? []) as unknown as SampleOrderWithReplies[]).map((order) => ({
+    ...order,
+    replies: sortReplies(order.replies),
+  }));
 }
 
 export async function getSampleOrderById(id: string): Promise<SampleOrderWithItems | null> {

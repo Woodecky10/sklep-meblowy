@@ -20,7 +20,15 @@ type BoxState = {
 
 const IDLE: BoxState = { open: false, draft: "", sending: false, alert: null };
 const UNKNOWN_OUTCOME =
-  "Nie wiadomo, czy odpowiedź wyszła. Odśwież stronę i sprawdź, zanim wyślesz ponownie.";
+  "Nie wiadomo, czy mail wyszedł. Odśwież stronę i sprawdź, zanim wyślesz ponownie.";
+
+const REPLY_TEXTS = {
+  open: "Odpowiedz",
+  again: "Odpowiedz ponownie",
+  field: "Odpowiedź do klienta",
+  submit: "Wyślij odpowiedź",
+  sent: "Wysłano",
+};
 
 const boxes = new Map<string, BoxState>();
 const listeners = new Set<() => void>();
@@ -75,12 +83,15 @@ export default function ReplyBox({
   send,
   onSent,
   onError,
+  texts = REPLY_TEXTS,
 }: {
   storageKey: string;
   replies: CustomerReply[];
   send: (body: string) => Promise<ReplyResult>;
   onSent: (reply: CustomerReply) => void;
   onError: (message: string) => void;
+  // Inne napisy tam, gdzie sklep pisze pierwszy, a nie odpowiada.
+  texts?: typeof REPLY_TEXTS;
 }) {
   const fieldId = useId();
   const { open, draft, sending, alert } = useSyncExternalStore(
@@ -129,7 +140,7 @@ export default function ReplyBox({
               className="border-l-2 border-[var(--color-gold)] pl-3 flex flex-col gap-1"
             >
               <span className="text-xs text-[var(--muted)]">
-                Wysłano {dateFormat.format(new Date(reply.created_at))}
+                {texts.sent} {dateFormat.format(new Date(reply.created_at))}
               </span>
               <p className="text-sm text-[var(--fg)] whitespace-pre-wrap leading-relaxed">
                 {reply.body}
@@ -154,7 +165,7 @@ export default function ReplyBox({
             htmlFor={fieldId}
             className="text-xs font-sans uppercase tracking-widest text-[var(--muted)]"
           >
-            Odpowiedź do klienta
+            {texts.field}
           </label>
           <textarea
             id={fieldId}
@@ -179,7 +190,7 @@ export default function ReplyBox({
               disabled={sending}
               className="px-3 py-1.5 text-xs font-sans uppercase tracking-widest border border-[var(--color-gold)] bg-[var(--color-gold)] text-[var(--color-navy)] rounded-full disabled:opacity-50"
             >
-              {sending ? "Wysyłam..." : "Wyślij odpowiedź"}
+              {sending ? "Wysyłam..." : texts.submit}
             </button>
             <button
               type="button"
@@ -202,7 +213,7 @@ export default function ReplyBox({
           }
           className="px-3 py-1.5 text-xs font-sans uppercase tracking-widest border border-[var(--color-gold)] text-[var(--color-gold)] rounded-full hover:bg-[var(--color-gold)] hover:text-[var(--bg)] transition-colors"
         >
-          {replies.length > 0 ? "Odpowiedz ponownie" : "Odpowiedz"}
+          {replies.length > 0 ? texts.again : texts.open}
         </button>
       )}
     </div>

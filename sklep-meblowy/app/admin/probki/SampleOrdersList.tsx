@@ -10,7 +10,13 @@ import { pluralForm } from "@/app/_lib/plural";
 // komponentu klienckiego (tak samo robi SampleForm.tsx).
 import { shortSampleOrderRef } from "@/app/_lib/sample-pricing";
 import type { ActionResult } from "@/app/_lib/types";
-import { cancelSample, markSamplePacked, markSampleSent } from "./actions";
+import ReplyBox from "../_shared/ReplyBox";
+import {
+  cancelSample,
+  markSamplePacked,
+  markSampleSent,
+  writeToSampleCustomer,
+} from "./actions";
 import {
   SAMPLE_GROUPS,
   SAMPLE_GROUP_ORDER,
@@ -36,6 +42,15 @@ import {
 // którego w bazie nie ma — a tu chodzi o pieniądze i o to, co włożyć do koperty.
 
 type ActionFn = (formData: FormData) => Promise<ActionResult>;
+
+const MESSAGE_TEXTS = {
+  open: "Napisz do klienta",
+  again: "Napisz ponownie",
+  field: "Wiadomość do klienta",
+  submit: "Wyślij wiadomość",
+  // Samo „Wysłano” znaczy na tej karcie nadanie paczki.
+  sent: "Wiadomość wysłana",
+};
 
 const TONE_RING: Record<NonNullable<(typeof SAMPLE_GROUPS)[SampleGroupKey]["tone"]>, string> = {
   alert: "border-red-400 dark:border-red-800 bg-red-50/60 dark:bg-red-950/30",
@@ -196,6 +211,7 @@ function OrderCard({
   onToast: (t: NonNullable<Toast>) => void;
 }) {
   const confirm = useConfirm();
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [tracking, setTracking] = useState("");
   const actions = sampleActionsFor(order);
@@ -210,6 +226,13 @@ function OrderCard({
     startTransition(async () => {
       await onRun(action, formData);
     });
+  }
+
+  function sendMessage(body: string) {
+    const formData = new FormData();
+    formData.set("id", order.id);
+    formData.set("body", body);
+    return writeToSampleCustomer(formData);
   }
 
   async function onCancelClick() {
@@ -317,18 +340,22 @@ function OrderCard({
 
       {/* Klient + adres */}
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="text-sm">
+        <div className="text-sm min-w-0">
           <p className="font-display text-base font-semibold text-[var(--fg)]">
             {order.customer_name || "(brak imienia)"}
           </p>
-          <p className="mt-1">
-            <a
-              href={`mailto:${order.customer_email}`}
-              className="text-[var(--color-gold)] hover:underline break-all"
-            >
+          {/* Bez mailto: — włączał Outlooka. Pisze się w polu niżej. */}
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span className="select-all break-all text-[var(--fg)]">
               {order.customer_email}
-            </a>
-          </p>
+            </span>
+            <CopyButton
+              text={order.customer_email}
+              label="Kopiuj"
+              title="Kopiuj adres e-mail"
+              onToast={onToast}
+            />
+          </div>
           {order.customer_phone && (
             <p className="mt-0.5">
               <a
@@ -339,6 +366,19 @@ function OrderCard({
               </a>
             </p>
           )}
+          <div className="mt-3">
+            <ReplyBox
+              storageKey={`wiadomosc-probki-${order.id}`}
+              replies={order.replies}
+              send={sendMessage}
+              onSent={() => {
+                onToast({ type: "success", message: "Wiadomość wysłana do klienta" });
+                router.refresh();
+              }}
+              onError={(message) => onToast({ type: "error", message })}
+              texts={MESSAGE_TEXTS}
+            />
+          </div>
         </div>
 
         <div className="rounded-xl bg-[var(--bg)] border border-[var(--border)] p-3">

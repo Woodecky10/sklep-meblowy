@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Akcje panelu próbek. Testujemy dwie rzeczy, których nie widać w czystej
 // logice z sample-groups.ts: strażnika statusu (druga, nieodświeżona karta
@@ -10,6 +10,9 @@ const getSampleOrderByIdMock = vi.fn();
 const setSampleOrderStatusMock = vi.fn();
 const cancelSampleOrderMock = vi.fn();
 const notifySentMock = vi.fn();
+const sendMessageMock = vi.fn();
+const saveReplyMock = vi.fn();
+const updateMock = vi.fn();
 
 vi.mock("@/app/_lib/admin", () => ({
   requireAdmin: (...args: unknown[]) => requireAdminMock(...args),
@@ -23,6 +26,22 @@ vi.mock("@/app/_lib/samples", () => ({
 
 vi.mock("@/app/_lib/mail/sample-notify", () => ({
   notifyCustomerSampleSent: (...args: unknown[]) => notifySentMock(...args),
+}));
+
+vi.mock("@/app/_lib/mail/customer-reply", () => ({
+  sendSampleMessage: (...args: unknown[]) => sendMessageMock(...args),
+}));
+
+vi.mock("@/app/_lib/customer-replies-data", () => ({
+  saveReply: (...args: unknown[]) => saveReplyMock(...args),
+}));
+
+vi.mock("@/app/_lib/supabase/server", () => ({
+  createAdminClient: async () => ({
+    from: (table: string) => ({
+      update: (values: unknown) => ({ eq: async () => (updateMock(table, values), { error: null }) }),
+    }),
+  }),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -44,7 +63,7 @@ async function runAfterTasks() {
   for (const task of afterTasks) await task();
 }
 
-import { markSamplePacked, markSampleSent } from "../actions";
+import { markSamplePacked, markSampleSent, writeToSampleCustomer } from "../actions";
 
 function formData(fields: Record<string, string>) {
   const fd = new FormData();
@@ -150,5 +169,89 @@ describe("markSamplePacked", () => {
 
     expect(res.ok).toBe(false);
     expect(setSampleOrderStatusMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("writeToSampleCustomer", () => {
+  const BODY = "Dzień dobry, brakuje numeru domu.";
+  const REPLY = { id: "rep-1", body: BODY, created_at: "2026-12-30T13:20:00Z" };
+  const write = (body = BODY) => writeToSampleCustomer(formData({ id: "ord-1", body }));
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    sendMessageMock.mockResolvedValue(true);
+    saveReplyMock.mockResolvedValue(REPLY);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("wysyła maila, potem zapisuje wiadomość przy zamówieniu", async () => {
+    const kolejnosc: string[] = [];
+    sendMessageMock.mockImplementation(async () => (kolejnosc.push("mail"), true));
+    saveReplyMock.mockImplementation(async () => (kolejnosc.push("zapis"), REPLY));
+
+    const res = await write();
+
+    expect(res).toEqual({ ok: true, message: "Wiadomość wysłana do klienta", reply: REPLY });
+    expect(kolejnosc).toEqual(["mail", "zapis"]);
+    expect(sendMessageMock).toHaveBeenCalledWith(order(), BODY);
+    expect(saveReplyMock).toHaveBeenCalledWith({ sample_order_id: "ord-1" }, BODY);
+  });
+
+  // Status próbek znaczy pakowanie i wysyłkę. Baza i tak odrzuciłaby „replied”.
+  it("nie rusza statusu zamówienia", async () => {
+    await write();
+
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(setSampleOrderStatusMock).not.toHaveBeenCalled();
+  });
+
+  it("działa też dla anulowanego zamówienia", async () => {
+    getSampleOrderByIdMock.mockResolvedValue(order({ status: "cancelled" }));
+
+    expect((await write()).ok).toBe(true);
+  });
+
+  it("bez uprawnień admina nic nie czyta i nic nie wysyła", async () => {
+    requireAdminMock.mockRejectedValue(new Error("brak dostępu"));
+
+    await expect(write()).rejects.toThrow("brak dostępu");
+    expect(getSampleOrderByIdMock).not.toHaveBeenCalled();
+    expect(sendMessageMock).not.toHaveBeenCalled();
+  });
+
+  // getSampleOrderById oddaje null także przy błędzie bazy, więc komunikat nie
+  // może twierdzić, że zamówienia nie ma.
+  it("zamówienia nie da się odczytać → zero maila", async () => {
+    getSampleOrderByIdMock.mockResolvedValue(null);
+
+    expect(await write()).toEqual({
+      ok: false,
+      error: "Nie udało się wczytać zamówienia. Odśwież stronę i spróbuj ponownie.",
+    });
+    expect(sendMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("mail nie poszedł → nic się nie zapisuje i nie ma `sent`", async () => {
+    sendMessageMock.mockResolvedValue(false);
+
+    expect(await write()).toEqual({
+      ok: false,
+      error: "Mail nie został wysłany. Sprawdź adres klienta i spróbuj ponownie.",
+    });
+    expect(saveReplyMock).not.toHaveBeenCalled();
+  });
+
+  it("zapis zawodzi po wysłaniu → `sent: true`, bez rady o statusie", async () => {
+    saveReplyMock.mockRejectedValue(new Error("db down"));
+
+    expect(await write()).toEqual({
+      ok: false,
+      sent: true,
+      error: "Mail do klienta poszedł, ale nie zapisał się w panelu. Nie wysyłaj go drugi raz.",
+    });
+    expect(sendMessageMock).toHaveBeenCalledTimes(1);
   });
 });

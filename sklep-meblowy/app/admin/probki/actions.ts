@@ -11,6 +11,8 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireAdmin } from "@/app/_lib/admin";
+import type { ReplyResult } from "@/app/_lib/customer-replies";
+import { sendSampleMessage } from "@/app/_lib/mail/customer-reply";
 import { notifyCustomerSampleSent } from "@/app/_lib/mail/sample-notify";
 import {
   cancelSampleOrder,
@@ -18,6 +20,7 @@ import {
   setSampleOrderStatus,
 } from "@/app/_lib/samples";
 import type { ActionResult, SampleOrderStatus } from "@/app/_lib/types";
+import { deliverReply } from "../_shared/deliver-reply";
 import { SAMPLE_STATUS_LABELS } from "./sample-groups";
 
 const PANEL_PATH = "/admin/probki";
@@ -154,6 +157,20 @@ export async function markSampleSent(formData: FormData): Promise<ActionResult> 
 
   revalidatePath(PANEL_PATH);
   return { ok: true, message: "Oznaczono jako wysłane" };
+}
+
+// Bez strażnika statusu: do klienta wolno napisać także po wysyłce i anulowaniu
+// (np. o zwrocie pieniędzy).
+export async function writeToSampleCustomer(formData: FormData): Promise<ReplyResult> {
+  await requireAdmin();
+  return deliverReply({
+    formData,
+    table: "sample_orders",
+    parent: (id) => ({ sample_order_id: id }),
+    load: getSampleOrderById,
+    send: sendSampleMessage,
+    revalidate: () => revalidatePath(PANEL_PATH),
+  });
 }
 
 export async function cancelSample(formData: FormData): Promise<ActionResult> {

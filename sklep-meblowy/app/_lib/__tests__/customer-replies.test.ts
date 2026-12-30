@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { REPLY_MAX, REPLY_MIN, sortReplies, validateReplyBody } from "../customer-replies";
 
-const ZA_KROTKA = "Wpisz odpowiedź (co najmniej 2 znaki).";
-const ZA_DLUGA = "Odpowiedź jest za długa (najwyżej 5000 znaków).";
+const ZA_KROTKA = "Wpisz treść (co najmniej 2 znaki).";
+const ZA_DLUGA = "Treść jest za długa (najwyżej 5000 znaków).";
 
 describe("validateReplyBody", () => {
   it("przycina brzegi i ujednolica końce linii", () => {

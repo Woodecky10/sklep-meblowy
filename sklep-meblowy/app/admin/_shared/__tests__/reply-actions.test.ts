@@ -131,7 +131,7 @@ describe.each([
   it("pusta treść nie wychodzi", async () => {
     const res = await call("  \r\n ");
 
-    expect(res).toEqual({ ok: false, error: "Wpisz odpowiedź (co najmniej 2 znaki)." });
+    expect(res).toEqual({ ok: false, error: "Wpisz treść (co najmniej 2 znaki)." });
     expect(send).not.toHaveBeenCalled();
   });
 
