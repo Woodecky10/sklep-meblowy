@@ -108,7 +108,7 @@ notify pgrst, 'reload schema';
 **Interfaces:**
 - Consumes: wszystko z „Produces” w Task 1, `getInquiryForMail`, `getOrderIssueForMail`, `getNewInquiriesCount` (istnieje, dziś nieużywane).
 - Produces:
-  - `Inquiry` i `AdminOrderIssue` mają `replies: CustomerReply[]` (posortowane). Odczyt przez embed `replies:customer_replies(id, body, created_at)` w listach i w `get*ForMail`. Listy przy błędzie logują go zamiast milczeć.
+  - `type InquiryWithReplies = Inquiry & { replies: CustomerReply[] }` i `type AdminOrderIssueWithReplies = AdminOrderIssue & { replies: CustomerReply[] }` (posortowane). Zwracają je tylko `getAllInquiries` i `getAllOrderIssues`, przez embed `replies:customer_replies(id, body, created_at)`. Przy błędzie logują go zamiast milczeć. `get*ForMail` bez zmian: powiadomienie o nowej reklamacji nie może zależeć od tabeli odpowiedzi.
   - `customer-replies-data.ts`: `saveReply(parent: { inquiry_id: string } | { issue_id: string }, body: string): Promise<CustomerReply>` (rzuca przy błędzie).
   - `type ReplyResult = { ok: true; message: string; reply: CustomerReply } | { ok: false; error: string; sent?: true }` w `customer-replies.ts`.
   - akcje `replyToInquiry(formData)` i `replyToOrderIssue(formData)` (`id`, `body`) → `ReplyResult`.
@@ -130,7 +130,7 @@ notify pgrst, 'reload schema';
   - szkic w `sessionStorage` pod `storageKey` (przeżywa zmianę filtra i odświeżenie), kasowany po wysłaniu, po `sent: true` i po „Anuluj”. Dostęp do `sessionStorage` w `try/catch`;
   - kontener ma `data-guard-ignore`: „Zapisz i wyjdź” ze strażnika zmian wysłałoby maila do klienta.
 - [ ] **Step 5: Listy.** `ReplyBox` zamiast obu linków „Odpowiedz emailem”. Adres e-mail klienta jako zwykły tekst (`select-all`), bez `mailto:`. Po wysłaniu wiersz ma status `replied` i nową odpowiedź, a toast pokazuje `message`. Opis ekranu Zapytań: „Wiadomości z karty produktu i z formularza na stronie Kontakt. Odpowiedź wysyłasz stąd, a klient dostaje ją mailem.”
-- [ ] **Step 6: Liczniki.** `newInquiries` w `layout.tsx` (w tym samym `Promise.all`) i `AdminShell` → `navBadge` dla `/admin/zapytania`, etykieta „nowe pytania od klientów”. Na Pulpicie pod zamówieniami karta w tym samym stylu: „Nowe pytania od klientów: **3 pytania** — przejdź do zapytań” (`pluralForm`: pytanie/pytania/pytań), ukryta przy 0. `getNewInquiriesCount` przy błędzie loguje i zwraca 0.
+- [ ] **Step 6: Liczniki.** `newInquiries` w `layout.tsx` (w tym samym `Promise.all`) i `AdminShell` → `navBadge` dla `/admin/zapytania`, etykieta „nowe pytania od klientów”. Na Pulpicie pod zamówieniami karta w tym samym stylu: „Nowe od klientów: **3 pytania** — przejdź do zapytań” (`pluralForm`: pytanie/pytania/pytań), ukryta przy 0. `getNewInquiriesCount` przy błędzie loguje i zwraca 0.
 - [ ] **Step 7: E2e tylko czytające:** `/admin/zapytania` i `/admin/reklamacje` nie mają `main a[href^="mailto:"]`; „Odpowiedz” w pierwszym wierszu pokazuje „Odpowiedź do klienta”, „Anuluj” je chowa. Test NIE klika „Wyślij odpowiedź”. Uruchamia go kontroler po migracji.
 - [ ] **Step 8:** `npx vitest run`, `npx tsc --noEmit`, `npx eslint` czyste; commit `feat(panel): odpowiadanie na zapytania i reklamacje, licznik pytań`.
 
