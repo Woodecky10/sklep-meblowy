@@ -5,8 +5,8 @@ import { getLocale } from "@/app/_lib/i18n-server";
 import { getDictionary } from "@/app/_lib/dictionaries";
 import UserMenuDropdown from "./UserMenuDropdown";
 
-// `orderUpdates` — liczba zamówień ze zmianą statusu, której klient jeszcze nie
-// widział (liczy Navbar, żeby ta sama wartość trafiła też do menu mobilnego).
+// `orderUpdates` — liczba zamówień z nowością (status, odpowiedź), której klient
+// jeszcze nie widział (liczy Navbar, żeby ta sama wartość trafiła też do menu mobilnego).
 export default async function UserMenu({ orderUpdates = 0 }: { orderUpdates?: number }) {
   const supabase = await createClient();
   const {

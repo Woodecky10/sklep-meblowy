@@ -1,7 +1,19 @@
+import type { OrderIssueCategory, OrderIssueStatus } from "./order-issues";
+
 // Czysta logika odpowiedzi sklepu na zapytania i reklamacje — bez bazy i bez
 // `server-only`, bo importują ją także komponenty klienckie.
 
 export type CustomerReply = { id: string; body: string; created_at: string };
+
+// Zgłoszenie widziane przez klienta na karcie zamówienia.
+export type AccountIssue = {
+  id: string;
+  category: OrderIssueCategory;
+  message: string;
+  status: OrderIssueStatus;
+  created_at: string;
+  replies: (CustomerReply & { seen_at: string | null })[];
+};
 
 // Te same granice pilnuje CHECK w migracji 90.
 export const REPLY_MIN = 2;

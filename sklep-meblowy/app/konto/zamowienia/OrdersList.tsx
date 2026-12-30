@@ -29,8 +29,10 @@ const FILTER_ORDER: (OrderStatus | "all")[] = [
 
 export default function OrdersList({
   orders,
+  newReplyOrderIds,
 }: {
   orders: (Order & { items: OrderItem[] })[];
+  newReplyOrderIds: string[];
 }) {
   const locale = useClientLocale();
   const de = locale === "de";
@@ -42,6 +44,7 @@ export default function OrdersList({
         item: "Position",
         items: "Positionen",
         newStatus: "Neuer Status",
+        newReply: "Neue Antwort",
       }
     : {
         heading: "Twoje zamówienia",
@@ -50,6 +53,7 @@ export default function OrdersList({
         item: "pozycja",
         items: "pozycji",
         newStatus: "Nowy status",
+        newReply: "Nowa odpowiedź",
       };
 
   const statusLabel = (s: OrderStatus) =>
@@ -115,15 +119,17 @@ export default function OrdersList({
           const statusText = de ? status.labelDe : status.label;
           const itemsCount =
             order.items?.reduce((s, i) => s + i.quantity, 0) ?? 0;
-          // Zmiana statusu, której klient jeszcze nie widział — gaśnie po
-          // otwarciu karty zamówienia (StatusChangeNotice).
+          // Zmiana statusu i odpowiedź, których klient jeszcze nie widział —
+          // gasną po otwarciu karty zamówienia (StatusChangeNotice,
+          // NewReplyNotice).
           const unseen = hasUnseenStatusChange(order);
+          const newReply = newReplyOrderIds.includes(order.id);
           return (
             <Link
               key={order.id}
               href={localizeHref(`/konto/zamowienia/${order.id}`, locale)}
               className={`bg-[var(--card-bg)] border rounded-2xl p-6 hover:border-[var(--color-gold)] transition-colors flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 ${
-                unseen ? "border-[var(--color-gold)]" : "border-[var(--border)]"
+                unseen || newReply ? "border-[var(--color-gold)]" : "border-[var(--border)]"
               }`}
             >
               <div className="flex-1 min-w-0">
@@ -148,6 +154,12 @@ export default function OrdersList({
                 <span className="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-sans font-semibold uppercase tracking-widest text-[var(--color-gold-text)]">
                   <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[var(--color-gold)]" />
                   {c.newStatus}
+                </span>
+              )}
+              {newReply && (
+                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-sans font-semibold uppercase tracking-widest text-[var(--color-gold-text)]">
+                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[var(--color-gold)]" />
+                  {c.newReply}
                 </span>
               )}
               <span

@@ -2,6 +2,7 @@ import LocalizedLink from "@/app/_components/ui/LocalizedLink";
 import { createClient } from "@/app/_lib/supabase/server";
 import { getLocale } from "@/app/_lib/i18n-server";
 import { getUserOrders } from "@/app/_lib/orders";
+import { getOrderIdsWithUnseenReplies } from "@/app/_lib/customer-replies-data";
 import OrdersList from "./OrdersList";
 
 export async function generateMetadata() {
@@ -30,7 +31,10 @@ export default async function OrdersPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const orders = await getUserOrders(user!.id);
+  const [orders, newReplyOrderIds] = await Promise.all([
+    getUserOrders(user!.id),
+    getOrderIdsWithUnseenReplies(user!.id),
+  ]);
 
   if (orders.length === 0) {
     return (
@@ -51,5 +55,5 @@ export default async function OrdersPage() {
     );
   }
 
-  return <OrdersList orders={orders} />;
+  return <OrdersList orders={orders} newReplyOrderIds={newReplyOrderIds} />;
 }
