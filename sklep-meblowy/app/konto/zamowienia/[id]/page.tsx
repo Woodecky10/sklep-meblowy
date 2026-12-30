@@ -17,6 +17,9 @@ import { productsToReview } from "@/app/_lib/order-reviews";
 import StarRating from "@/app/_components/ui/StarRating";
 import StatusChangeNotice from "../StatusChangeNotice";
 import { hasUnseenStatusChange } from "@/app/_lib/order-status-notice";
+import { getAccountIssues } from "@/app/_lib/customer-replies-data";
+import NewReplyNotice from "../NewReplyNotice";
+import OrderIssueHistory from "../OrderIssueHistory";
 
 // Ten sam skrót numeru, który stoi na stronie (#XXXXXXXX) — liczony z adresu,
 // bez zapytania do bazy; nie ujawnia nic ponad to, co już jest w URL-u.
@@ -152,6 +155,12 @@ export default async function OrderDetailPage({
   //   =>  shipping = total - subtotal + promo_discount + bundle_discount
   const shipping = Number(order.total) - subtotal + promoDiscount + bundleDiscount;
   const delivery = deliveryView(order);
+  // Dopiero TU, po odczycie zamówienia z filtrem user_id: sama funkcja
+  // własności nie sprawdza.
+  const issues = await getAccountIssues(order.id);
+  const unseenReplyIds = issues.flatMap((issue) =>
+    issue.replies.filter((r) => r.seen_at === null).map((r) => r.id)
+  );
 
   const canReportIssue = ["paid", "processing", "shipped", "delivered"].includes(order.status);
   const issueItems = (order.items ?? []).map((it) => ({
@@ -218,6 +227,13 @@ export default async function OrderDetailPage({
               })}`
             : ""
         }`}
+      />
+
+      <NewReplyNotice
+        orderId={order.id}
+        replyIds={unseenReplyIds}
+        title={de ? "Sie haben eine neue Antwort auf Ihre Meldung" : "Masz nową odpowiedź na swoje zgłoszenie"}
+        linkLabel={de ? "Antwort ansehen" : "Zobacz odpowiedź"}
       />
 
       <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl p-8">
@@ -486,6 +502,8 @@ export default async function OrderDetailPage({
           <ReorderButton items={order.items ?? []} />
         </div>
       )}
+
+      <OrderIssueHistory issues={issues} locale={de ? "de" : "pl"} />
 
       {canReportIssue && (
         <div className="bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl p-8">

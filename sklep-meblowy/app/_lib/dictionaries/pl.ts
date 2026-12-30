@@ -490,7 +490,7 @@ export const pl = {
     adminPanel: "Panel admina",
     myAccount: "Moje konto",
     orders: "Zamówienia",
-    orderUpdates: "nowe zmiany statusu zamówień",
+    orderUpdates: "nowości w zamówieniach",
     logout: "Wyloguj",
     login: "Zaloguj się",
     register: "Zarejestruj się",

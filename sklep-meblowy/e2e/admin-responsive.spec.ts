@@ -55,7 +55,7 @@ for (const vp of VIEWPORTS) {
       } else {
         // Desktop: brak hamburgera, sidebar statyczny widoczny.
         await expect(hamburger).toBeHidden();
-        await expect(page.locator("aside").getByRole("link", { name: "Zamówienia" })).toBeVisible();
+        await expect(page.locator('aside a[href="/admin/zamowienia"]')).toBeVisible();
       }
 
       await page.screenshot({ path: `e2e/screens/${p.name}-${vp.name}.png`, fullPage: true });

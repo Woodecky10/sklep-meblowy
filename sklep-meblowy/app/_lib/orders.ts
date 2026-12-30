@@ -2,7 +2,8 @@ import { createAdminClient } from "./supabase/server";
 import { toOrderItemRows } from "./order-items";
 import { customerNoteInsert } from "./customer-note";
 import { STATUS_AFTER_PAYMENT } from "./order-status";
-import { countUnseenStatusChanges, type StatusNoticeFields } from "./order-status-notice";
+import { hasUnseenStatusChange, type StatusNoticeFields } from "./order-status-notice";
+import { getOrderIdsWithUnseenReplies } from "./customer-replies-data";
 import type { Address, Order, OrderItem, OrderStatus, PaymentMethod } from "./types";
 
 type CreateOrderInput = {
@@ -259,17 +260,27 @@ export async function getOpenOrdersCount(): Promise<number> {
   return count ?? 0;
 }
 
-// Ile zamówień klienta ma zmianę statusu, której jeszcze nie widział — znacznik
-// przy koncie w nagłówku sklepu. Wołane na KAŻDEJ stronie dla zalogowanego,
-// więc nigdy nie rzuca: błąd (także brak kolumny przed migracją 88) to 0.
-// Porównania dwóch kolumn nie da się zapisać filtrem PostgREST, stąd
-// liczenie w kodzie; wierszy jest tyle, ile zamówień jednego klienta.
-export async function getUnseenStatusChangesCount(userId: string): Promise<number> {
+// Ile zamówień klienta ma nowość, której jeszcze nie widział (zmiana statusu
+// lub odpowiedź na zgłoszenie) — znacznik przy koncie w nagłówku sklepu.
+// Wołane na KAŻDEJ stronie dla zalogowanego, więc dwa zapytania równolegle
+// i nigdy nie rzuca; awaria jednego źródła nie zeruje drugiego.
+export async function getOrdersWithNewsCount(userId: string): Promise<number> {
+  const [statusIds, replyIds] = await Promise.all([
+    getOrderIdsWithUnseenStatus(userId),
+    getOrderIdsWithUnseenReplies(userId),
+  ]);
+  return new Set([...statusIds, ...replyIds]).size;
+}
+
+// Błąd (także brak kolumny przed migracją 88) to pusta lista. Porównania dwóch
+// kolumn nie da się zapisać filtrem PostgREST, stąd filtrowanie w kodzie;
+// wierszy jest tyle, ile zamówień jednego klienta.
+async function getOrderIdsWithUnseenStatus(userId: string): Promise<string[]> {
   try {
     const supabase = await createAdminClient();
     const { data, error } = await supabase
       .from("orders")
-      .select("status_updated_at, status_seen_at")
+      .select("id, status_updated_at, status_seen_at")
       .eq("user_id", userId)
       .not("status_updated_at", "is", null);
     if (error) {
@@ -277,12 +288,14 @@ export async function getUnseenStatusChangesCount(userId: string): Promise<numbe
       if (error.code !== "42703") {
         console.error("[konto] odczyt powiadomien o statusie nieudany:", error.message);
       }
-      return 0;
+      return [];
     }
-    return countUnseenStatusChanges((data ?? []) as unknown as StatusNoticeFields[]);
+    return ((data ?? []) as unknown as (StatusNoticeFields & { id: string })[])
+      .filter(hasUnseenStatusChange)
+      .map((o) => o.id);
   } catch (err) {
     console.error("[konto] odczyt powiadomien o statusie nieudany:", err);
-    return 0;
+    return [];
   }
 }
 

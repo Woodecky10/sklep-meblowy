@@ -12,6 +12,8 @@ const TOPIC_LABELS: Record<ContactTopic, Record<Locale, string>> = {
   inne: { pl: "Inne", de: "Sonstiges" },
 };
 
+// Początek `product_name` zapytania z formularza Kontakt (dalej jest temat).
+export const CONTACT_PRODUCT_PREFIX = "Kontakt: ";
 export const CONTACT_MESSAGE_MIN = 5;
 // Baza przyjmuje 2000 znaków, a do treści doklejamy temat i numer zamówienia.
 export const CONTACT_MESSAGE_MAX = 1800;
@@ -95,7 +97,7 @@ export function buildContactInquiry(value: ContactValue): {
   const header = [`Temat: ${topic}`];
   if (value.orderNumber) header.push(`Numer zamówienia: ${value.orderNumber}`);
   return {
-    product_name: `Kontakt: ${topic}`,
+    product_name: `${CONTACT_PRODUCT_PREFIX}${topic}`,
     message: `${header.join("\n")}\n\n${value.message}`,
   };
 }

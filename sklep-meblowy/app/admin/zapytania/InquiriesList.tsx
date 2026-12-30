@@ -1,9 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { updateInquiryStatus, deleteInquiry } from "./actions";
+import { useRouter } from "next/navigation";
+import { updateInquiryStatus, deleteInquiry, replyToInquiry } from "./actions";
+import ReplyBox from "../_shared/ReplyBox";
 import { useConfirm } from "@/app/_context/ConfirmContext";
-import type { Inquiry, InquiryStatus } from "@/app/_lib/inquiries";
+import type { CustomerReply, ReplyResult } from "@/app/_lib/customer-replies";
+import type { InquiryStatus, InquiryWithReplies } from "@/app/_lib/inquiries";
 
 const STATUS_LABELS: Record<InquiryStatus, string> = {
   new: "Nowe",
@@ -24,9 +27,17 @@ type Toast = { type: "success" | "error"; message: string } | null;
 export default function InquiriesList({
   initialInquiries,
 }: {
-  initialInquiries: Inquiry[];
+  initialInquiries: InquiryWithReplies[];
 }) {
-  const [inquiries, setInquiries] = useState<Inquiry[]>(initialInquiries);
+  const [inquiries, setInquiries] = useState<InquiryWithReplies[]>(initialInquiries);
+  // Świeże dane z serwera (powrót na stronę, nowe zgłoszenie, odświeżenie)
+  // zastępują stan — inaczej lista pokazuje wysłaną sprawę jako bez odpowiedzi.
+  const [prevInitial, setPrevInitial] = useState(initialInquiries);
+  if (initialInquiries !== prevInitial) {
+    setPrevInitial(initialInquiries);
+    setInquiries(initialInquiries);
+  }
+  const router = useRouter();
   const [filter, setFilter] = useState<InquiryStatus | "all">("all");
   const [toast, setToast] = useState<Toast>(null);
 
@@ -56,8 +67,8 @@ export default function InquiriesList({
           Zapytania klientów
         </h1>
         <p className="text-sm text-[var(--muted)] mt-2 max-w-2xl">
-          Wiadomości z karty produktu i z formularza na stronie Kontakt. Zmień
-          status po odpowiedzi, żeby śledzić, co już załatwione.
+          Wiadomości z karty produktu i z formularza na stronie Kontakt. Odpowiedź
+          wysyłasz stąd, a klient dostaje ją mailem.
         </p>
       </div>
 
@@ -103,6 +114,34 @@ export default function InquiriesList({
             <Row
               key={inq.id}
               inquiry={inq}
+              onReply={async (body) => {
+                const fd = new FormData();
+                fd.set("id", inq.id);
+                fd.set("body", body);
+                const res = await replyToInquiry(fd);
+                if (res.ok) showToast({ type: "success", message: res.message });
+                return res;
+              }}
+              onReplied={(reply) => {
+                setInquiries((prev) =>
+                  prev.map((x) =>
+                    x.id === inq.id
+                      ? {
+                          ...x,
+                          status: "replied",
+                          // Świeże dane z serwera mogły już przynieść tę odpowiedź.
+                          replies: x.replies.some((r) => r.id === reply.id)
+                            ? x.replies
+                            : [...x.replies, reply],
+                        }
+                      : x
+                  )
+                );
+                // Admin mógł wyjść i wrócić w trakcie wysyłki: wtedy to stan
+                // odmontowanej listy, a nową uzupełni dopiero odświeżenie.
+                router.refresh();
+              }}
+              onReplyError={(message) => showToast({ type: "error", message })}
               onChangeStatus={async (status) => {
                 const fd = new FormData();
                 fd.set("id", inq.id);
@@ -144,8 +183,14 @@ function Row({
   inquiry,
   onChangeStatus,
   onDelete,
+  onReply,
+  onReplied,
+  onReplyError,
 }: {
-  inquiry: Inquiry;
+  inquiry: InquiryWithReplies;
+  onReply: (body: string) => Promise<ReplyResult>;
+  onReplied: (reply: CustomerReply) => void;
+  onReplyError: (message: string) => void;
   onChangeStatus: (s: InquiryStatus) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
@@ -178,12 +223,7 @@ function Row({
               {inquiry.customer_name || "(brak imienia)"}
             </strong>{" "}
             ·{" "}
-            <a
-              href={`mailto:${inquiry.customer_email}`}
-              className="text-[var(--color-gold)] hover:underline"
-            >
-              {inquiry.customer_email}
-            </a>
+            <span className="select-all">{inquiry.customer_email}</span>
             {inquiry.customer_phone && (
               <>
                 {" "}·{" "}
@@ -203,6 +243,14 @@ function Row({
         {inquiry.message}
       </p>
 
+      <ReplyBox
+        storageKey={`odpowiedz-zapytanie-${inquiry.id}`}
+        replies={inquiry.replies}
+        send={onReply}
+        onSent={onReplied}
+        onError={onReplyError}
+      />
+
       <div className="flex items-center gap-2 flex-wrap">
         <select
           value={inquiry.status}
@@ -217,12 +265,6 @@ function Row({
           <option value="replied">Odpowiedziane</option>
           <option value="closed">Zamknięte</option>
         </select>
-        <a
-          href={`mailto:${inquiry.customer_email}?subject=${encodeURIComponent("Re: " + inquiry.product_name)}`}
-          className="px-3 py-1.5 text-xs font-sans uppercase tracking-widest border border-[var(--color-gold)] text-[var(--color-gold)] rounded-full hover:bg-[var(--color-gold)] hover:text-[var(--bg)] transition-colors"
-        >
-          Odpowiedz emailem
-        </a>
         <button
           onClick={async () => {
             if (!(await confirm({ message: "Usunąć to zapytanie? Tej operacji nie da się cofnąć.", danger: true }))) return;

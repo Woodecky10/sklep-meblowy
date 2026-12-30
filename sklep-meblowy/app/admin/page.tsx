@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getPendingTranslationCount } from "@/app/_lib/translations";
+import { getNewInquiriesCount } from "@/app/_lib/inquiries";
 import { getOpenOrdersCount } from "@/app/_lib/orders";
 import { pluralForm } from "@/app/_lib/plural";
 
@@ -19,9 +20,10 @@ const CARDS = [
 ];
 
 export default async function AdminDashboardPage() {
-  const [pendingTranslations, newOrders] = await Promise.all([
+  const [pendingTranslations, newOrders, newInquiries] = await Promise.all([
     getPendingTranslationCount(),
     getOpenOrdersCount(),
+    getNewInquiriesCount(),
   ]);
   return (
     <div className="flex flex-col gap-8">
@@ -51,6 +53,26 @@ export default async function AdminDashboardPage() {
             —{" "}
             <Link href="/admin/zamowienia" className="text-[var(--color-gold)] underline">
               przejdź do zamówień
+            </Link>
+          </p>
+        </div>
+      )}
+
+      {newInquiries > 0 && (
+        <div className="bg-[var(--card-bg)] border border-[var(--color-gold)] rounded-2xl p-5">
+          <p className="text-sm text-[var(--fg)]">
+            Nowe od klientów:{" "}
+            <strong className="text-[var(--color-gold-text)]">
+              {newInquiries}{" "}
+              {pluralForm(newInquiries, {
+                one: "pytanie",
+                few: "pytania",
+                many: "pytań",
+              })}
+            </strong>{" "}
+            —{" "}
+            <Link href="/admin/zapytania" className="text-[var(--color-gold)] underline">
+              przejdź do zapytań
             </Link>
           </p>
         </div>

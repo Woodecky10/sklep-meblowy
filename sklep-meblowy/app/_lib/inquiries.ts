@@ -2,6 +2,7 @@
 // kolory / własne warianty. Klient wypełnia modal na karcie produktu,
 // admin moderuje w /admin/zapytania.
 
+import { sortReplies, type CustomerReply } from "./customer-replies";
 import { createAdminClient } from "./supabase/server";
 
 export type InquiryStatus = "new" | "read" | "replied" | "closed";
@@ -19,14 +20,20 @@ export type Inquiry = {
   updated_at: string;
 };
 
-// Admin: lista wszystkich zapytań, najnowsze pierwsze
-export async function getAllInquiries(): Promise<Inquiry[]> {
+export type InquiryWithReplies = Inquiry & { replies: CustomerReply[] };
+
+// Admin: lista wszystkich zapytań, najnowsze pierwsze, z odpowiedziami sklepu
+export async function getAllInquiries(): Promise<InquiryWithReplies[]> {
   const supabase = await createAdminClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("product_inquiries")
-    .select("*")
+    .select("*, replies:customer_replies(id, body, created_at)")
     .order("created_at", { ascending: false });
-  return (data ?? []) as Inquiry[];
+  if (error) console.error("[zapytania] lista nie wczytała się:", error.message);
+  return ((data ?? []) as unknown as InquiryWithReplies[]).map((i) => ({
+    ...i,
+    replies: sortReplies(i.replies),
+  }));
 }
 
 // Jedno zapytanie do maila. Rzuca przy błędzie bazy.
@@ -58,9 +65,10 @@ export async function countRecentInquiries(sinceIso: string, email?: string): Pr
 // Liczba nowych zapytań (do badge w sidebar / pulpicie)
 export async function getNewInquiriesCount(): Promise<number> {
   const supabase = await createAdminClient();
-  const { count } = await supabase
+  const { count, error } = await supabase
     .from("product_inquiries")
     .select("id", { count: "exact", head: true })
     .eq("status", "new");
+  if (error) console.error("[zapytania] licznik nowych nieudany:", error.message);
   return count ?? 0;
 }

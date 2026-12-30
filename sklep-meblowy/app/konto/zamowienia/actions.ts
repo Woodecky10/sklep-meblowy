@@ -9,6 +9,8 @@ import { validateImageUpload } from "@/app/_lib/image-upload";
 import { notifyAdminOrderIssue } from "@/app/_lib/mail/customer-message-notify";
 import { validateOrderIssueInput, isOwnIssuePhotoUrl } from "@/app/_lib/order-issues";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type CancelOrderResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
@@ -251,6 +253,56 @@ export async function markOrderStatusSeen(orderId: string): Promise<boolean> {
     .select("id");
   if (error) {
     console.error("[konto] zapis status_seen_at nieudany:", error.message);
+    return false;
+  }
+  return (data?.length ?? 0) > 0;
+}
+
+// Klient zobaczył odpowiedzi sklepu na karcie zamówienia (NewReplyNotice). Jak
+// wyżej: true tylko po trafionym zapisie, bez revalidatePath.
+// Argumenty przychodzą z przeglądarki i nie wolno im ufać: zapis zawężają
+// `issue_id` zgłoszeń zamówienia, którego właściciel został sprawdzony.
+export async function markRepliesSeen(orderId: string, replyIds: string[]): Promise<boolean> {
+  if (typeof orderId !== "string" || !UUID_RE.test(orderId) || !Array.isArray(replyIds)) {
+    return false;
+  }
+  const ids = replyIds.filter((id) => typeof id === "string" && UUID_RE.test(id));
+  if (ids.length === 0) return false;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const admin = await createAdminClient();
+  // Cudze zamówienie to brak wiersza bez błędu — do logu idą tylko awarie bazy.
+  const { data: order, error: orderError } = await admin
+    .from("orders")
+    .select("id")
+    .eq("id", orderId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (orderError) console.error("[konto] odczyt zamówienia nieudany:", orderError.message);
+  if (!order) return false;
+
+  const { data: issues, error: issuesError } = await admin
+    .from("order_issues")
+    .select("id")
+    .eq("order_id", orderId);
+  if (issuesError) console.error("[konto] odczyt zgłoszeń nieudany:", issuesError.message);
+  const issueIds = ((issues ?? []) as { id: string }[]).map((i) => i.id);
+  if (issueIds.length === 0) return false;
+
+  const { data, error } = await admin
+    .from("customer_replies")
+    .update({ seen_at: new Date().toISOString() } as never)
+    .in("id", ids)
+    .in("issue_id", issueIds)
+    .is("seen_at", null)
+    .select("id");
+  if (error) {
+    console.error("[konto] zapis seen_at odpowiedzi nieudany:", error.message);
     return false;
   }
   return (data?.length ?? 0) > 0;
