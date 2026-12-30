@@ -1,0 +1,35 @@
+// Czysta logika odpowiedzi sklepu na zapytania i reklamacje — bez bazy i bez
+// `server-only`, bo importują ją także komponenty klienckie.
+
+export type CustomerReply = { id: string; body: string; created_at: string };
+
+// Te same granice pilnuje CHECK w migracji 90.
+export const REPLY_MIN = 2;
+export const REPLY_MAX = 5000;
+
+export function validateReplyBody(
+  raw: unknown
+): { ok: true; value: string } | { ok: false; error: string } {
+  // Formularz wysyła końce linii jako CRLF, a `maxLength` w przeglądarce liczy
+  // je jako jeden znak.
+  const value = typeof raw === "string" ? raw.replace(/\r\n/g, "\n").trim() : "";
+  // Znaki jak `char_length` w bazie (emoji = 1), nie jednostki UTF-16 — inaczej
+  // pojedyncze emoji przeszłoby tu, a CHECK odrzuciłby zapis po wysłaniu maila.
+  const length = [...value].length;
+  if (length < REPLY_MIN) {
+    return { ok: false, error: `Wpisz odpowiedź (co najmniej ${REPLY_MIN} znaki).` };
+  }
+  if (length > REPLY_MAX) {
+    return { ok: false, error: `Odpowiedź jest za długa (najwyżej ${REPLY_MAX} znaków).` };
+  }
+  return { ok: true, value };
+}
+
+// Od najstarszej. Porównuje chwile, nie napisy: strefa w zapisie może być różna.
+export function sortReplies<T extends { created_at: string }>(
+  replies: T[] | null | undefined
+): T[] {
+  return [...(replies ?? [])].sort(
+    (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)
+  );
+}
