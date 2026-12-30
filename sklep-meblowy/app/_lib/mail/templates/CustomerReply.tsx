@@ -14,7 +14,8 @@ function withBreaks(text: string) {
   ));
 }
 
-// Odpowiedź sklepu na zapytanie albo reklamację, do klienta. Zawsze PL —
+// Wiadomość sklepu do klienta: odpowiedź na zapytanie albo reklamację, albo
+// pytanie o zamówienie próbek. Zawsze PL —
 // sklep działa dziś tylko po polsku, a treść pisze właścicielka.
 export function CustomerReply({
   branding,
@@ -30,8 +31,9 @@ export function CustomerReply({
   preview: string;
   body: string;
   quoteLabel: string;
+  // Puste tylko przy zamówieniu próbek bez zapisanych pozycji.
   quote: string;
-  // Tylko reklamacja — zapytań konto klienta nie pokazuje.
+  // Tylko reklamacja — zapytań i próbek konto klienta nie pokazuje.
   orderUrl?: string;
 }) {
   const c = branding.colors;
@@ -53,7 +55,9 @@ export function CustomerReply({
       <Hr style={{ borderColor: c.border, margin: "16px 0" }} />
 
       <Text style={{ color: c.muted, fontSize: "14px", margin: "0 0 8px" }}>{quoteLabel}</Text>
-      <Text style={{ ...paragraph, color: c.muted, margin: 0 }}>{withBreaks(quote)}</Text>
+      {quote ? (
+        <Text style={{ ...paragraph, color: c.muted, margin: 0 }}>{withBreaks(quote)}</Text>
+      ) : null}
     </MailLayout>
   );
 }

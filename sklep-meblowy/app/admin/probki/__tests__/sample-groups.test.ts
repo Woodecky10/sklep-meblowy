@@ -60,6 +60,7 @@ function order(overrides: Partial<SampleOrderRow> = {}): SampleOrderRow {
     created_at: "2026-08-01T10:00:00Z",
     updated_at: "2026-08-01T10:00:00Z",
     items: [item()],
+    replies: [],
     ...overrides,
   };
 }

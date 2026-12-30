@@ -1,7 +1,7 @@
 import type { OrderIssueCategory, OrderIssueStatus } from "./order-issues";
 
-// Czysta logika odpowiedzi sklepu na zapytania i reklamacje — bez bazy i bez
-// `server-only`, bo importują ją także komponenty klienckie.
+// Czysta logika wiadomości sklepu do klientów (zapytania, reklamacje, próbki) —
+// bez bazy i bez `server-only`, bo importują ją także komponenty klienckie.
 
 export type CustomerReply = { id: string; body: string; created_at: string };
 
@@ -29,10 +29,10 @@ export function validateReplyBody(
   // pojedyncze emoji przeszłoby tu, a CHECK odrzuciłby zapis po wysłaniu maila.
   const length = [...value].length;
   if (length < REPLY_MIN) {
-    return { ok: false, error: `Wpisz odpowiedź (co najmniej ${REPLY_MIN} znaki).` };
+    return { ok: false, error: `Wpisz treść (co najmniej ${REPLY_MIN} znaki).` };
   }
   if (length > REPLY_MAX) {
-    return { ok: false, error: `Odpowiedź jest za długa (najwyżej ${REPLY_MAX} znaków).` };
+    return { ok: false, error: `Treść jest za długa (najwyżej ${REPLY_MAX} znaków).` };
   }
   return { ok: true, value };
 }

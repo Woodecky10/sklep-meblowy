@@ -9,7 +9,7 @@ vi.mock("../mail/branding-server", () => ({
 }));
 
 import { brandingFromRaw } from "../mail/branding";
-import { sendInquiryReply, sendIssueReply } from "../mail/customer-reply";
+import { sendInquiryReply, sendIssueReply, sendSampleMessage } from "../mail/customer-reply";
 
 const REKLAMACJA = {
   id: "11111111-2222-3333-4444-555555555555",
@@ -40,6 +40,39 @@ const ZAPYTANIE = {
   // W Warszawie to już 28.12.
   created_at: "2026-12-27T23:30:00.000Z",
   updated_at: "2026-12-27T23:30:00.000Z",
+};
+
+const PROBKA = {
+  id: "i1",
+  sample_order_id: "a1b2c3d4-2222-3333-4444-555555555555",
+  fabric_id: "f1",
+  color: "16",
+  fabric_name: "Riviera",
+  is_free: true,
+  unit_price: 0,
+  created_at: "2026-12-27T23:30:00.000Z",
+};
+
+const PROBKI = {
+  id: "a1b2c3d4-2222-3333-4444-555555555555",
+  user_id: "u1",
+  customer_name: "Ewa Lis",
+  customer_email: "ewa@example.com",
+  customer_phone: null,
+  shipping_address: {},
+  status: "new" as const,
+  payment_status: "none" as const,
+  amount_total: 0,
+  payment_ref: null,
+  free_count: 2,
+  paid_count: 0,
+  email_key: "ewa@example.com",
+  tracking: null,
+  sent_at: null,
+  // W Warszawie to już 28.12.
+  created_at: "2026-12-27T23:30:00.000Z",
+  updated_at: "2026-12-27T23:30:00.000Z",
+  items: [PROBKA, { ...PROBKA, id: "i2", fabric_name: "Monolith", color: "84" }],
 };
 
 const ODPOWIEDZ = "Tak, jest.\nPozdrawiamy";
@@ -142,10 +175,37 @@ describe("sendIssueReply", () => {
   });
 });
 
+describe("sendSampleMessage", () => {
+  it("pisze do klienta, z numerem zamówienia próbek w temacie", async () => {
+    await expect(sendSampleMessage(PROBKI, ODPOWIEDZ)).resolves.toBe(true);
+    expect(sendMailMock).toHaveBeenCalledTimes(1);
+    expect(sent().to).toBe("ewa@example.com");
+    expect(sent().subject).toBe("Wiadomość w sprawie zamówienia próbek A1B2C3D4");
+    expect(sent()).not.toHaveProperty("replyTo");
+  });
+
+  it("zawiera wiadomość i listę zamówionych próbek, bez linku do konta", async () => {
+    await sendSampleMessage(PROBKI, ODPOWIEDZ);
+    expect(sentText()).toContain("Wiadomość w sprawie Twoich próbek");
+    expect(sentText()).toContain("Tak, jest.<br/>Pozdrawiamy");
+    expect(sentText()).toContain("Zamówienie próbek A1B2C3D4 z 28.12.2026:");
+    expect(sentText()).toContain("Riviera 16<br/>Monolith 84");
+    expect(sentText()).not.toContain("/konto/");
+  });
+
+  // Panel pokazuje takie zamówienia i każe wtedy napisać do klienta.
+  it("zamówienie bez zapisanych próbek: sam numer i data, bez pustej listy", async () => {
+    await expect(sendSampleMessage({ ...PROBKI, items: [] }, ODPOWIEDZ)).resolves.toBe(true);
+    expect(sentText()).toMatch(/Zamówienie próbek A1B2C3D4 z 28\.12\.2026<\/p>/);
+    expect(sentText()).not.toMatch(/<p[^>]*><\/p>/);
+  });
+});
+
 describe("nieudana wysyłka", () => {
   const WYSYLKI: [string, () => Promise<boolean>][] = [
     ["zapytanie", () => sendInquiryReply(ZAPYTANIE, ODPOWIEDZ)],
     ["reklamacja", () => sendIssueReply(REKLAMACJA, ODPOWIEDZ)],
+    ["próbki", () => sendSampleMessage(PROBKI, ODPOWIEDZ)],
   ];
 
   it.each(WYSYLKI)("%s: oddaje false z sendMail", async (_nazwa, wyslij) => {

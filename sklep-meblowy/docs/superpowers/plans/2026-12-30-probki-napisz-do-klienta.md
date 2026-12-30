@@ -29,7 +29,7 @@
 **Produces:** `sendSampleMessage(order: SampleOrderWithItems, body: string): Promise<boolean>`; `writeToSampleCustomer(formData: FormData): Promise<ReplyResult>`; `getSampleOrders(): Promise<SampleOrderWithReplies[]>`.
 
 - [ ] Migracja 91: kolumna `sample_order_id` (FK `on delete cascade`), `customer_replies_one_parent` na trzy kolumny, indeks, `notify pgrst`.
-- [ ] Testy maila: temat `Wiadomość w sprawie zamówienia próbek 11111111`, nagłówek „Wiadomość w sprawie Twoich próbek”, `Zamówienie próbek 11111111 z 28.12.2026:` i lista „Riviera, nr 16”; bez pozycji brak dwukropka i pustej listy; `false` z sendMail i przy wyjątku. RED → GREEN.
+- [ ] Testy maila: temat `Wiadomość w sprawie zamówienia próbek A1B2C3D4`, nagłówek „Wiadomość w sprawie Twoich próbek”, `Zamówienie próbek A1B2C3D4 z 28.12.2026:` i lista „Riviera 16” (jak w pozostałych mailach próbek); bez pozycji brak dwukropka i pustej listy; `false` z sendMail i przy wyjątku. RED → GREEN.
 - [ ] Testy akcji: kolejność mail → zapis z `{ sample_order_id }`, status nietknięty, brak uprawnień, brak zamówienia, mail nie wyszedł, zapis zawiódł (`sent: true`, bez rady o statusie). RED → GREEN.
 - [ ] Błędy walidacji neutralne: „Wpisz treść (co najmniej 2 znaki).”, „Treść jest za długa (najwyżej 5000 znaków).”.
 - [ ] Commit.

@@ -4,6 +4,8 @@ import { render } from "@react-email/components";
 import { CONTACT_PRODUCT_PREFIX } from "../contact-form";
 import type { Inquiry } from "../inquiries";
 import type { AdminOrderIssue } from "../order-issues-data";
+import { shortSampleOrderRef } from "../sample-pricing";
+import type { SampleOrderWithItems } from "../samples";
 import { getMailBranding } from "./branding-server";
 import { sendMail } from "./send";
 import { CustomerReply } from "./templates/CustomerReply";
@@ -13,25 +15,28 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-function quoteLabel(createdAt: string): string {
-  const date = new Date(createdAt).toLocaleDateString("pl-PL", {
+function dayOf(createdAt: string): string {
+  return new Date(createdAt).toLocaleDateString("pl-PL", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     timeZone: "Europe/Warsaw",
   });
-  return `Twoja wiadomość z ${date}:`;
 }
 
-// ⚠️ KONTRAKT obu funkcji send*Reply: NIE rzucają; false = mail nie poszedł.
+function messageLabel(createdAt: string): string {
+  return `Twoja wiadomość z ${dayOf(createdAt)}:`;
+}
+
+// ⚠️ KONTRAKT wszystkich funkcji send* niżej: NIE rzucają; false = mail nie poszedł.
 // Reply-To zostaje domyślne (MAIL_REPLY_TO), więc klient odpisuje do sklepu.
 async function sendReply(mail: {
   to: string;
   subject: string;
   heading: string;
   body: string;
+  quoteLabel: string;
   quote: string;
-  quotedAt: string;
   orderUrl?: string;
 }): Promise<boolean> {
   try {
@@ -42,7 +47,7 @@ async function sendReply(mail: {
         heading: mail.heading,
         preview: oneLine(mail.body).slice(0, 100),
         body: mail.body,
-        quoteLabel: quoteLabel(mail.quotedAt),
+        quoteLabel: mail.quoteLabel,
         quote: mail.quote,
         orderUrl: mail.orderUrl,
       })
@@ -64,8 +69,8 @@ export async function sendInquiryReply(inquiry: Inquiry, body: string): Promise<
     subject: named ? `${heading}: ${product}` : heading,
     heading,
     body,
+    quoteLabel: messageLabel(inquiry.created_at),
     quote: inquiry.message,
-    quotedAt: inquiry.created_at,
   });
 }
 
@@ -78,8 +83,26 @@ export async function sendIssueReply(issue: AdminOrderIssue, body: string): Prom
       issue.order_number === null ? heading : `${heading} — zamówienie #${issue.order_number}`,
     heading,
     body,
+    quoteLabel: messageLabel(issue.created_at),
     quote: issue.message,
-    quotedAt: issue.created_at,
     orderUrl: `${appUrl}/konto/zamowienia/${issue.order_id}#zgloszenia`,
+  });
+}
+
+// Pisze pierwszy sklep, więc zamiast wiadomości klienta pod treścią jest to, co
+// zamówił. Bez linku: zamówień próbek konto klienta nie pokazuje.
+export async function sendSampleMessage(
+  order: SampleOrderWithItems,
+  body: string
+): Promise<boolean> {
+  const name = `Zamówienie próbek ${shortSampleOrderRef(order.id)} z ${dayOf(order.created_at)}`;
+  const items = order.items.map((item) => `${item.fabric_name} ${item.color}`).join("\n");
+  return sendReply({
+    to: order.customer_email,
+    subject: `Wiadomość w sprawie zamówienia próbek ${shortSampleOrderRef(order.id)}`,
+    heading: "Wiadomość w sprawie Twoich próbek",
+    body,
+    quoteLabel: items ? `${name}:` : name,
+    quote: items,
   });
 }

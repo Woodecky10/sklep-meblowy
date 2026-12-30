@@ -6,6 +6,7 @@
 // zaimportować bez ciągnięcia `server-only`, a reguły pilnujące pieniędzy
 // i darmowej puli dają się przetestować bez bazy.
 
+import type { CustomerReply } from "@/app/_lib/customer-replies";
 import { formatPrice } from "@/app/_lib/format";
 import { pluralForm } from "@/app/_lib/plural";
 import type {
@@ -15,10 +16,13 @@ import type {
   SamplePaymentStatus,
 } from "@/app/_lib/types";
 
-// Ten sam kształt, co `SampleOrderWithItems` z app/_lib/samples.ts. Powtórzony
+// Ten sam kształt, co `SampleOrderWithReplies` z app/_lib/samples.ts. Powtórzony
 // tutaj świadomie: tamten moduł jest `server-only`, a ten ląduje w bundlu
 // klienta. Strukturalnie identyczne, więc strona przekazuje dane bez konwersji.
-export type SampleOrderRow = SampleOrder & { items: SampleOrderItem[] };
+export type SampleOrderRow = SampleOrder & {
+  items: SampleOrderItem[];
+  replies: CustomerReply[];
+};
 
 export type SampleGroupKey =
   | "refund"

@@ -4,9 +4,14 @@ import "server-only";
 import { sortReplies, type AccountIssue, type CustomerReply } from "./customer-replies";
 import { createAdminClient } from "./supabase/server";
 
+export type ReplyParent =
+  | { inquiry_id: string }
+  | { issue_id: string }
+  | { sample_order_id: string };
+
 // Zapis odpowiedzi, której mail JUŻ poszedł. Rzuca przy błędzie.
 export async function saveReply(
-  parent: { inquiry_id: string } | { issue_id: string },
+  parent: ReplyParent,
   body: string
 ): Promise<CustomerReply> {
   const supabase = await createAdminClient();
