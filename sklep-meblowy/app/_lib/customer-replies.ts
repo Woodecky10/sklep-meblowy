@@ -25,6 +25,11 @@ export function validateReplyBody(
   return { ok: true, value };
 }
 
+export type ReplyResult =
+  | { ok: true; message: string; reply: CustomerReply }
+  // `sent` = mail już wyszedł, więc NIE wolno wysłać go drugi raz.
+  | { ok: false; error: string; sent?: true };
+
 // Od najstarszej. Porównuje chwile, nie napisy: strefa w zapisie może być różna.
 export function sortReplies<T extends { created_at: string }>(
   replies: T[] | null | undefined

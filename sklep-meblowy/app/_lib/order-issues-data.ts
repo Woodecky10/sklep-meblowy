@@ -1,4 +1,5 @@
 // Server-owa warstwa danych order_issues (panel admina). Czyste helpery w order-issues.ts.
+import { sortReplies, type CustomerReply } from "./customer-replies";
 import { createAdminClient } from "./supabase/server";
 import { orderItemDisplayName } from "./order-items";
 import type { OrderIssue } from "./order-issues";
@@ -8,6 +9,8 @@ export type AdminOrderIssue = OrderIssue & {
   order_status: string | null;
   item_name: string | null;
 };
+
+export type AdminOrderIssueWithReplies = AdminOrderIssue & { replies: CustomerReply[] };
 
 type Row = OrderIssue & {
   order: { order_number: number | null; status: string | null } | null;
@@ -42,15 +45,20 @@ function toAdminOrderIssue(r: Row): AdminOrderIssue {
   };
 }
 
-// Lista wszystkich zgłoszeń, najnowsze pierwsze, z kontekstem zamówienia + nazwą pozycji.
-export async function getAllOrderIssues(): Promise<AdminOrderIssue[]> {
+// Lista wszystkich zgłoszeń, najnowsze pierwsze, z kontekstem zamówienia, nazwą
+// pozycji i odpowiedziami sklepu. Odpowiedzi tylko tutaj: ISSUE_SELECT służy też
+// powiadomieniu o nowej reklamacji, a ono nie może zależeć od ich tabeli.
+export async function getAllOrderIssues(): Promise<AdminOrderIssueWithReplies[]> {
   const supabase = await createAdminClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("order_issues")
-    .select(ISSUE_SELECT)
+    .select(`${ISSUE_SELECT}, replies:customer_replies(id, body, created_at)`)
     .order("created_at", { ascending: false });
+  if (error) console.error("[reklamacje] lista nie wczytała się:", error.message);
 
-  return ((data ?? []) as unknown as Row[]).map(toAdminOrderIssue);
+  return ((data ?? []) as unknown as (Row & { replies: CustomerReply[] | null })[]).map(
+    (r) => ({ ...toAdminOrderIssue(r), replies: sortReplies(r.replies) })
+  );
 }
 
 // Jedno zgłoszenie do maila. Rzuca przy błędzie bazy (łapie notify*).

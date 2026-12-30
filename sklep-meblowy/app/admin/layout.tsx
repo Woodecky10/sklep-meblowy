@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/app/_lib/admin";
 import { getNewOrderIssuesCount } from "@/app/_lib/order-issues-data";
+import { getNewInquiriesCount } from "@/app/_lib/inquiries";
 import { getOpenOrdersCount } from "@/app/_lib/orders";
 import { getNewSampleOrdersCount } from "@/app/_lib/samples";
 import { getUnreviewedReviewsCount } from "@/app/_lib/reviews-admin";
@@ -23,13 +24,14 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const user = await requireAdmin();
-  // Cztery niezależne liczniki — równolegle, żeby nie dokładać round-tripów
+  // Niezależne liczniki — równolegle, żeby nie dokładać round-tripów
   // do każdej podstrony panelu.
-  const [newIssues, newOrders, newSamples, newReviews] = await Promise.all([
+  const [newIssues, newOrders, newSamples, newReviews, newInquiries] = await Promise.all([
     getNewOrderIssuesCount(),
     getOpenOrdersCount(),
     getNewSampleOrdersCount(),
     getUnreviewedReviewsCount(),
+    getNewInquiriesCount(),
   ]);
 
   return (
@@ -39,6 +41,7 @@ export default async function AdminLayout({
       newOrders={newOrders}
       newSamples={newSamples}
       newReviews={newReviews}
+      newInquiries={newInquiries}
     >
       {children}
     </AdminShell>

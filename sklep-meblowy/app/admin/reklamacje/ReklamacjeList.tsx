@@ -3,9 +3,11 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { setOrderIssueStatus, deleteOrderIssue } from "./actions";
+import { setOrderIssueStatus, deleteOrderIssue, replyToOrderIssue } from "./actions";
+import ReplyBox from "../_shared/ReplyBox";
 import { useConfirm } from "@/app/_context/ConfirmContext";
-import type { AdminOrderIssue } from "@/app/_lib/order-issues-data";
+import type { CustomerReply, ReplyResult } from "@/app/_lib/customer-replies";
+import type { AdminOrderIssueWithReplies } from "@/app/_lib/order-issues-data";
 import type { OrderIssueStatus } from "@/app/_lib/order-issues";
 import { orderIssueCategoryLabel } from "@/app/_lib/order-issues";
 
@@ -24,8 +26,12 @@ const STATUS_COLORS: Record<OrderIssueStatus, string> = {
 
 type Toast = { type: "success" | "error"; message: string } | null;
 
-export default function ReklamacjeList({ initialIssues }: { initialIssues: AdminOrderIssue[] }) {
-  const [issues, setIssues] = useState<AdminOrderIssue[]>(initialIssues);
+export default function ReklamacjeList({
+  initialIssues,
+}: {
+  initialIssues: AdminOrderIssueWithReplies[];
+}) {
+  const [issues, setIssues] = useState<AdminOrderIssueWithReplies[]>(initialIssues);
   const [filter, setFilter] = useState<OrderIssueStatus | "all">("all");
   const [toast, setToast] = useState<Toast>(null);
 
@@ -92,6 +98,24 @@ export default function ReklamacjeList({ initialIssues }: { initialIssues: Admin
             <Row
               key={issue.id}
               issue={issue}
+              onReply={async (body) => {
+                const fd = new FormData();
+                fd.set("id", issue.id);
+                fd.set("body", body);
+                const res = await replyToOrderIssue(fd);
+                if (res.ok) showToast({ type: "success", message: res.message });
+                return res;
+              }}
+              onReplied={(reply) => {
+                setIssues((prev) =>
+                  prev.map((x) =>
+                    x.id === issue.id
+                      ? { ...x, status: "replied", replies: [...x.replies, reply] }
+                      : x
+                  )
+                );
+              }}
+              onReplyError={(message) => showToast({ type: "error", message })}
               onChangeStatus={async (status) => {
                 const fd = new FormData();
                 fd.set("id", issue.id);
@@ -123,8 +147,14 @@ function Row({
   issue,
   onChangeStatus,
   onDelete,
+  onReply,
+  onReplied,
+  onReplyError,
 }: {
-  issue: AdminOrderIssue;
+  issue: AdminOrderIssueWithReplies;
+  onReply: (body: string) => Promise<ReplyResult>;
+  onReplied: (reply: CustomerReply) => void;
+  onReplyError: (message: string) => void;
   onChangeStatus: (s: OrderIssueStatus) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
@@ -155,9 +185,7 @@ function Row({
           </p>
           <p className="text-sm text-[var(--muted)] mt-0.5">
             Od: <strong className="text-[var(--fg)]">{issue.customer_name || "(brak imienia)"}</strong> ·{" "}
-            <a href={`mailto:${issue.customer_email}`} className="text-[var(--color-gold)] hover:underline">
-              {issue.customer_email}
-            </a>
+            <span className="select-all">{issue.customer_email}</span>
           </p>
         </div>
       </div>
@@ -178,6 +206,14 @@ function Row({
         </ul>
       )}
 
+      <ReplyBox
+        storageKey={`odpowiedz-reklamacja-${issue.id}`}
+        replies={issue.replies}
+        send={onReply}
+        onSent={onReplied}
+        onError={onReplyError}
+      />
+
       <div className="flex items-center gap-2 flex-wrap">
         <select
           value={issue.status}
@@ -190,12 +226,6 @@ function Row({
           <option value="replied">Odpowiedziane</option>
           <option value="closed">Zamknięte</option>
         </select>
-        <a
-          href={`mailto:${issue.customer_email}?subject=${encodeURIComponent("Re: reklamacja zamówienia")}`}
-          className="px-3 py-1.5 text-xs font-sans uppercase tracking-widest border border-[var(--color-gold)] text-[var(--color-gold)] rounded-full hover:bg-[var(--color-gold)] hover:text-[var(--bg)] transition-colors"
-        >
-          Odpowiedz emailem
-        </a>
         <button
           onClick={async () => {
             if (!(await confirm({ message: "Usunąć to zgłoszenie? Tej operacji nie da się cofnąć.", danger: true }))) return;

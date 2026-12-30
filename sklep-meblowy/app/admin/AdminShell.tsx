@@ -32,8 +32,17 @@ const NAV_ITEMS = [
 // `label` idzie w aria-label, bo sama cyfra nic czytnikowi ekranu nie mówi.
 function navBadge(
   href: string,
-  counts: { newIssues: number; newOrders: number; newSamples: number; newReviews: number }
+  counts: {
+    newIssues: number;
+    newOrders: number;
+    newSamples: number;
+    newReviews: number;
+    newInquiries: number;
+  }
 ): { count: number; label: string } | null {
+  if (href === "/admin/zapytania" && counts.newInquiries > 0) {
+    return { count: counts.newInquiries, label: "nowe pytania od klientów" };
+  }
   if (href === "/admin/reklamacje" && counts.newIssues > 0) {
     return { count: counts.newIssues, label: "nowe zgłoszenia" };
   }
@@ -61,6 +70,7 @@ export default function AdminShell({
   newOrders,
   newSamples,
   newReviews,
+  newInquiries,
   children,
 }: {
   userEmail: string | null;
@@ -68,6 +78,7 @@ export default function AdminShell({
   newOrders: number;
   newSamples: number;
   newReviews: number;
+  newInquiries: number;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -144,7 +155,13 @@ export default function AdminShell({
 
         <nav className="flex-1 py-4 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
-            const badge = navBadge(item.href, { newIssues, newOrders, newSamples, newReviews });
+            const badge = navBadge(item.href, {
+              newIssues,
+              newOrders,
+              newSamples,
+              newReviews,
+              newInquiries,
+            });
             return (
               <Link
                 key={item.href}

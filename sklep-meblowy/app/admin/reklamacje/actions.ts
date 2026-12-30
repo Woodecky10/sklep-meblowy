@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/app/_lib/supabase/server";
 import { requireAdmin } from "@/app/_lib/admin";
+import type { ReplyResult } from "@/app/_lib/customer-replies";
+import { sendIssueReply } from "@/app/_lib/mail/customer-reply";
 import type { OrderIssueStatus } from "@/app/_lib/order-issues";
+import { getOrderIssueForMail } from "@/app/_lib/order-issues-data";
+import { deliverReply } from "../_shared/deliver-reply";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -22,6 +26,21 @@ export async function setOrderIssueStatus(formData: FormData): Promise<ActionRes
 
   revalidatePath("/admin/reklamacje");
   return { ok: true, message: `Status zmieniony na "${status}"` };
+}
+
+export async function replyToOrderIssue(formData: FormData): Promise<ReplyResult> {
+  await requireAdmin();
+  return deliverReply({
+    formData,
+    table: "order_issues",
+    parent: (id) => ({ issue_id: id }),
+    load: getOrderIssueForMail,
+    send: sendIssueReply,
+    revalidate: (issue) => {
+      revalidatePath("/admin/reklamacje");
+      revalidatePath(`/konto/zamowienia/${issue.order_id}`);
+    },
+  });
 }
 
 export async function deleteOrderIssue(formData: FormData): Promise<ActionResult> {

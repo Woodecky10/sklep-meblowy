@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/app/_lib/supabase/server";
 import { requireAdmin } from "@/app/_lib/admin";
-import type { InquiryStatus } from "@/app/_lib/inquiries";
+import type { ReplyResult } from "@/app/_lib/customer-replies";
+import { getInquiryForMail, type InquiryStatus } from "@/app/_lib/inquiries";
+import { sendInquiryReply } from "@/app/_lib/mail/customer-reply";
+import { deliverReply } from "../_shared/deliver-reply";
 
 export type ActionResult =
   | { ok: true; message?: string }
@@ -32,6 +35,18 @@ export async function updateInquiryStatus(
 
   revalidatePath("/admin/zapytania");
   return { ok: true, message: `Status zmieniony na "${status}"` };
+}
+
+export async function replyToInquiry(formData: FormData): Promise<ReplyResult> {
+  await requireAdmin();
+  return deliverReply({
+    formData,
+    table: "product_inquiries",
+    parent: (id) => ({ inquiry_id: id }),
+    load: getInquiryForMail,
+    send: sendInquiryReply,
+    revalidate: () => revalidatePath("/admin/zapytania"),
+  });
 }
 
 export async function deleteInquiry(formData: FormData): Promise<ActionResult> {
